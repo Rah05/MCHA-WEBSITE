@@ -1,13 +1,15 @@
 
 import { useEffect, useState } from 'react'
 import Header from '../components/Header'
-import { getOrderById } from '../api/orders'
+import { getOrderById, getOrderStatus } from '../api/orders'
 import './OrderDetail.css'
 
 // Customer-friendly status labels
 const STATUS_LABELS = {
   pending: 'Pending',
   paid: 'Paid',
+  preparing: 'Preparing',
+  ready: 'Ready',
   fulfilled: 'Fulfilled',
   cancelled: 'Cancelled',
   refunded: 'Refunded',
@@ -17,6 +19,8 @@ const STATUS_LABELS = {
 const STATUS_DESCRIPTIONS = {
   pending: 'Your order has been received and is awaiting payment confirmation.',
   paid: 'Your payment has been received successfully.',
+  preparing: 'We are preparing your order.',
+  ready: 'Your order is ready for pickup.',
   fulfilled: 'Your order has been fulfilled. Thank you for shopping with M.CHA!',
   cancelled: 'This order has been cancelled.',
   refunded: 'This order has been refunded.',
@@ -26,6 +30,8 @@ const STATUS_DESCRIPTIONS = {
 const ORDER_STEPS = [
   { status: 'pending', label: 'Order Pending' },
   { status: 'paid', label: 'Payment Received' },
+  { status: 'preparing', label: 'Preparing' },
+  { status: 'ready', label: 'Ready for Pickup' },
   { status: 'fulfilled', label: 'Fulfilled' },
 ]
 
@@ -113,12 +119,24 @@ function OrderDetail() {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [statusHistory, setStatusHistory] = useState([])
+  const [historyError, setHistoryError] = useState(null)
 
   useEffect(() => {
     async function loadOrder() {
       try {
+        // Get order details
         const data = await getOrderById(orderId)
         setOrder(data)
+
+        // Get order status history
+        try {
+          const statusData = await getOrderStatus(orderId)
+          setStatusHistory(statusData.history || [])
+        } catch (historyErr) {
+          console.error('Could not load order status history:', historyErr)
+          setHistoryError(historyErr.message)
+        }
       } catch (err) {
         setError({
           message: err.message,
@@ -182,6 +200,39 @@ function OrderDetail() {
               status={order.status}
               updatedAt={order.updatedAt}
             />
+
+            {/* Order Status History */}
+            <section className="order-detail__section order-history">
+              <h2>Order Status History</h2>
+
+              {historyError && (
+                <p>Could not load status history.</p>
+              )}
+
+              {!historyError && statusHistory.length === 0 && (
+                <p>No status history available yet.</p>
+              )}
+
+              {!historyError && statusHistory.length > 0 && (
+                <div className="order-history__list">
+                  {statusHistory.map((item, index) => (
+                    <div
+                      className="order-history__item"
+                      key={`${item.status}-${index}`}
+                    >
+                      <div>
+                        <strong>
+                          {STATUS_LABELS[item.status] || item.status}
+                        </strong>
+                        <p>
+                          {new Date(item.at).toLocaleString('en-US')}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             <section className="order-detail__section">
               <h2>Items Ordered</h2>
