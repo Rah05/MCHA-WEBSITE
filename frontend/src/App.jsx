@@ -13,9 +13,34 @@ import EventRequests from './pages/EventRequests'
 import EventBooking from './pages/EventBooking'
 import WhereAreWeToday from './components/WhereAreWeToday'
 import Shop from './pages/ShopPage'
+import { getSessionToken } from './api/auth'
 
 function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
+
+  // Identify admin-only pages.
+  const isAdminPage =
+    path === '/admin/products' ||
+    path === '/admin/orders' ||
+    path === '/admin/events'
+
+  // Protect admin pages.
+  if (isAdminPage) {
+    const token = getSessionToken()
+    const user = JSON.parse(localStorage.getItem('user') || 'null')
+
+    // Redirect signed-out users to login.
+    if (!token) {
+      window.location.replace('/login')
+      return null
+    }
+
+    // Only admins and staff can access admin pages.
+    if (!user || !['admin', 'staff'].includes(user.role)) {
+      window.location.replace('/')
+      return null
+    }
+  }
 
   if (path === '/register') return <Registration />
   if (path === '/login') return <Login />

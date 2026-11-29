@@ -1,75 +1,12 @@
 
 import { useEffect, useState } from 'react'
 import { logOut } from '../api/auth'
+import {
+  getAdminOrders,
+  getAdminOrderById,
+  updateAdminOrderStatus,
+} from '../api/adminOrders'
 import './AdminOrders.css'
-
-const sampleOrders = [
-  {
-    id: 'M-2303',
-    customer: 'Aiko Tanaka',
-    channel: 'Pickup',
-    total: 30,
-    status: 'Preparing',
-    email: 'aiko@example.com',
-    customerId: 'MC-1042',
-    pickup: 'Midtown Market',
-    date: 'Saturday, October 3',
-    items: [{ name: 'M. Blend 30g', quantity: 1, price: 30 }],
-    note: 'Your order is ready at the M.CHA stand!',
-  },
-  {
-    id: 'M-2304',
-    customer: 'Daniel Cruz',
-    channel: 'Online',
-    total: 54,
-    status: 'New',
-    email: 'daniel@example.com',
-    customerId: 'MC-1043',
-    pickup: 'Online order',
-    date: 'October 4',
-    items: [{ name: 'Matcha Latte Set', quantity: 2, price: 27 }],
-    note: '',
-  },
-  {
-    id: 'M-2302',
-    customer: 'Walk-in Customer',
-    channel: 'Pop-up',
-    total: 14,
-    status: 'Completed',
-    email: '—',
-    customerId: 'Guest',
-    pickup: 'Pop-up Market',
-    date: 'October 2',
-    items: [{ name: 'Yuzu Matcha', quantity: 1, price: 14 }],
-    note: '',
-  },
-  {
-    id: 'M-2301',
-    customer: 'Priya Shah',
-    channel: 'Online',
-    total: 88,
-    status: 'Ready',
-    email: 'priya@example.com',
-    customerId: 'MC-1041',
-    pickup: 'Midtown Market',
-    date: 'October 2',
-    items: [{ name: 'Matcha Gift Set', quantity: 2, price: 44 }],
-    note: '',
-  },
-  {
-    id: 'M-2299',
-    customer: 'Kōyō Café',
-    channel: 'Wholesale',
-    total: 420,
-    status: 'Preparing',
-    email: 'hello@example.com',
-    customerId: 'MC-1039',
-    pickup: 'Wholesale delivery',
-    date: 'October 1',
-    items: [{ name: 'Ceremonial Matcha Bulk', quantity: 4, price: 105 }],
-    note: '',
-  },
-]
 
 const sampleInquiries = [
   {
@@ -152,40 +89,196 @@ const sampleBookings = [
   },
 ]
 
+// Backend status values and their display labels
+const STATUS_LABELS = {
+  pending: 'Pending',
+  paid: 'Paid',
+  preparing: 'Preparing',
+  ready: 'Ready',
+  fulfilled: 'Fulfilled',
+  cancelled: 'Cancelled',
+  refunded: 'Refunded',
+}
+
+const STATUS_VALUES = Object.fromEntries(
+  Object.entries(STATUS_LABELS).map(([value, label]) => [
+    label,
+    value,
+  ])
+)
+
+// Allowed transitions must match the backend.
+const STATUS_TRANSITIONS = {
+  pending: ['paid', 'cancelled'],
+  paid: ['preparing', 'fulfilled', 'cancelled', 'refunded'],
+  preparing: ['ready', 'cancelled'],
+  ready: ['fulfilled', 'cancelled'],
+  fulfilled: ['refunded'],
+  cancelled: [],
+  refunded: [],
+}
+
+function mapOrderStatus(status) {
+  return STATUS_LABELS[status] || status
+}
+
+// Convert the admin orders list response into the UI format.
+function mapAdminOrder(order) {
+  return {
+    id: String(order.id),
+    customer: order.customerName || 'Guest Customer',
+    channel:
+      order.orderType === 'wholesale' ? 'Wholesale' : 'Retail',
+    total: Number(order.total) || 0,
+    status: mapOrderStatus(order.status),
+    email: order.customerEmail || '—',
+    customerId: order.userId ? String(order.userId) : 'Guest',
+    pickup: '—',
+    date: order.createdAt
+      ? new Date(order.createdAt).toLocaleString()
+      : '—',
+    items: [],
+    note: '',
+    apiStatus: order.status,
+  }
+}
+
+// Convert the order detail response into the UI format.
+function mapOrderDetails(order) {
+  return {
+    ...mapAdminOrder(order),
+    items: (order.items || []).map((item) => ({
+      name: item.name,
+      quantity: Number(item.quantity),
+      price: Number(item.unitPrice),
+    })),
+    note: '',
+  }
+}
+
 function AdminOrders() {
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // Orders
-  const [orders, setOrders] = useState(sampleOrders)
-  const [selectedOrderId, setSelectedOrderId] = useState(sampleOrders[0].id)
+  // Orders from the real backend
+  const [orders, setOrders] = useState([])
+  const [selectedOrderId, setSelectedOrderId] = useState(null)
+  const [selectedOrder, setSelectedOrder] = useState(null)
+
+  const [ordersLoading, setOrdersLoading] = useState(true)
+  const [ordersError, setOrdersError] = useState('')
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [savingStatus, setSavingStatus] = useState(false)
+
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [channelFilter, setChannelFilter] = useState('All')
   const [activeTab, setActiveTab] = useState('Orders')
-  const [newStatus, setNewStatus] = useState(sampleOrders[0].status)
-  const [customerNote, setCustomerNote] = useState(sampleOrders[0].note)
-  const [isEditing, setIsEditing] = useState(false)
-  const [editDraft, setEditDraft] = useState({ ...sampleOrders[0] })
 
-  // Inquiries
+  const [newStatus, setNewStatus] = useState('Pending')
+  const [customerNote, setCustomerNote] = useState('')
+
+  // Order editing is disabled until a backend editing API exists.
+  const [isEditing] = useState(false)
+
+  // Inquiries (sample data)
   const [inquiries, setInquiries] = useState(sampleInquiries)
   const [selectedInquiryId, setSelectedInquiryId] = useState(
     sampleInquiries[0].id
   )
-  const [inquiryStatus, setInquiryStatus] = useState(sampleInquiries[0].status)
-  const [inquiryNote, setInquiryNote] = useState(sampleInquiries[0].adminNote)
+  const [inquiryStatus, setInquiryStatus] = useState(
+    sampleInquiries[0].status
+  )
+  const [inquiryNote, setInquiryNote] = useState(
+    sampleInquiries[0].adminNote
+  )
   const [inquiryStatusFilter, setInquiryStatusFilter] = useState('All')
 
-  // Event bookings
+  // Event bookings (sample data)
   const [bookings, setBookings] = useState(sampleBookings)
   const [selectedBookingId, setSelectedBookingId] = useState(
     sampleBookings[0].id
   )
-  const [bookingStatus, setBookingStatus] = useState(sampleBookings[0].status)
-  const [bookingNote, setBookingNote] = useState(sampleBookings[0].adminNote)
+  const [bookingStatus, setBookingStatus] = useState(
+    sampleBookings[0].status
+  )
+  const [bookingNote, setBookingNote] = useState(
+    sampleBookings[0].adminNote
+  )
   const [bookingStatusFilter, setBookingStatusFilter] = useState('All')
 
-  // Filter orders
+  // Load real orders from the backend.
+  async function loadOrders() {
+    setOrdersLoading(true)
+    setOrdersError('')
+
+    try {
+      const data = await getAdminOrders({ limit: 100 })
+      const mappedOrders = (data.orders || []).map(mapAdminOrder)
+
+      setOrders(mappedOrders)
+
+      setSelectedOrderId((currentId) => {
+        if (
+          currentId &&
+          mappedOrders.some((order) => order.id === currentId)
+        ) {
+          return currentId
+        }
+
+        return mappedOrders[0]?.id || null
+      })
+    } catch (error) {
+      setOrdersError(error.message || 'Could not load orders.')
+    } finally {
+      setOrdersLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadOrders()
+  }, [])
+
+  // Load the full details whenever the selected order changes.
+  useEffect(() => {
+    if (!selectedOrderId) {
+      setSelectedOrder(null)
+      setDetailLoading(false)
+      return
+    }
+
+    let active = true
+
+    async function loadOrderDetails() {
+      setDetailLoading(true)
+
+      try {
+        const order = await getAdminOrderById(selectedOrderId)
+
+        if (!active) return
+
+        const mappedOrder = mapOrderDetails(order)
+
+        setSelectedOrder(mappedOrder)
+        setNewStatus(mappedOrder.status)
+        setCustomerNote('')
+      } catch (error) {
+        if (!active) return
+
+        setSelectedOrder(null)
+        setOrdersError(error.message || 'Could not load order details.')
+      } finally {
+        if (active) setDetailLoading(false)
+      }
+    }
+
+    loadOrderDetails()
+
+    return () => {
+      active = false
+    }
+  }, [selectedOrderId])
+
+  // Filter orders.
   const filteredOrders = orders.filter((order) => {
     const searchText = search.toLowerCase()
 
@@ -202,11 +295,7 @@ function AdminOrders() {
     return searchMatch && statusMatch && channelMatch
   })
 
-  // Selected order
-  const selectedOrder =
-    orders.find((order) => order.id === selectedOrderId) || null
-
-  // Filter inquiries
+  // Filter inquiries.
   const filteredInquiries = inquiries.filter((inquiry) => {
     const searchText = search.toLowerCase()
 
@@ -222,13 +311,12 @@ function AdminOrders() {
     return searchMatch && statusMatch
   })
 
-  // Selected inquiry
   const selectedInquiry =
     filteredInquiries.find(
       (inquiry) => inquiry.id === selectedInquiryId
     ) || filteredInquiries[0] || null
 
-  // Filter bookings
+  // Filter bookings.
   const filteredBookings = bookings.filter((booking) => {
     const searchText = search.toLowerCase()
 
@@ -246,13 +334,12 @@ function AdminOrders() {
     return searchMatch && statusMatch
   })
 
-  // Selected booking
   const selectedBooking =
     filteredBookings.find(
       (booking) => booking.id === selectedBookingId
     ) || filteredBookings[0] || null
 
-  // Keep the selected inquiry synchronized with the filtered list
+  // Keep selected inquiry synchronized with its filtered list.
   useEffect(() => {
     if (!filteredInquiries.length) return
 
@@ -269,7 +356,7 @@ function AdminOrders() {
     }
   }, [filteredInquiries, selectedInquiryId])
 
-  // Keep the selected booking synchronized with the filtered list
+  // Keep selected booking synchronized with its filtered list.
   useEffect(() => {
     if (!filteredBookings.length) return
 
@@ -286,166 +373,94 @@ function AdminOrders() {
     }
   }, [filteredBookings, selectedBookingId])
 
-  // Select order
+  // Select an order.
   function selectOrder(order) {
     setSelectedOrderId(order.id)
+    setSelectedOrder(order)
     setNewStatus(order.status)
-    setCustomerNote(order.note)
-
-    setEditDraft({
-      ...order,
-      items: order.items.map((item) => ({ ...item })),
-    })
-
-    setIsEditing(false)
+    setCustomerNote('')
   }
 
-  // Edit order
-  function startEditing() {
+  // Save status and status-history note to the backend.
+  async function saveStatusAndNote() {
     if (!selectedOrder) return
 
-    setEditDraft({
-      ...selectedOrder,
-      items: selectedOrder.items.map((item) => ({ ...item })),
-    })
+    const apiStatus = STATUS_VALUES[newStatus]
 
-    setIsEditing(true)
-  }
-
-  function updateDraft(field, value) {
-    setEditDraft((current) => ({
-      ...current,
-      [field]: value,
-    }))
-  }
-
-  function updateDraftItem(index, field, value) {
-    setEditDraft((current) => ({
-      ...current,
-      items: current.items.map((item, itemIndex) =>
-        itemIndex === index
-          ? { ...item, [field]: value }
-          : item
-      ),
-    }))
-  }
-
-  function addItem() {
-    setEditDraft((current) => ({
-      ...current,
-      items: [
-        ...current.items,
-        { name: '', quantity: 1, price: 0 },
-      ],
-    }))
-  }
-
-  function removeItem(index) {
-    setEditDraft((current) => ({
-      ...current,
-      items: current.items.filter(
-        (_, itemIndex) => itemIndex !== index
-      ),
-    }))
-  }
-
-  const calculatedTotal = editDraft.items.reduce(
-    (sum, item) =>
-      sum +
-      (Number(item.quantity) || 0) *
-        (Number(item.price) || 0),
-    0
-  )
-
-  function saveOrder() {
-    if (!editDraft.customer.trim()) {
-      alert('Please enter a customer name.')
+    if (!apiStatus) {
+      alert('Please select a valid order status.')
       return
     }
 
-    if (editDraft.items.length === 0) {
-      alert('Please add at least one item.')
+    if (apiStatus === selectedOrder.status.toLowerCase()) {
+      alert('Please select a different status.')
       return
     }
 
-    const invalidItem = editDraft.items.some(
-      (item) =>
-        !item.name.trim() ||
-        !Number.isFinite(Number(item.quantity)) ||
-        Number(item.quantity) < 1 ||
-        !Number.isFinite(Number(item.price)) ||
-        Number(item.price) < 0
-    )
+    setSavingStatus(true)
 
-    if (invalidItem) {
-      alert('Please check the product names, quantities, and prices.')
-      return
-    }
-
-    const updatedOrder = {
-      ...editDraft,
-      total: calculatedTotal,
-      status: newStatus,
-      note: customerNote,
-      items: editDraft.items.map((item) => ({
-        ...item,
-        quantity: Number(item.quantity),
-        price: Number(item.price),
-      })),
-    }
-
-    setOrders((currentOrders) =>
-      currentOrders.map((order) =>
-        order.id === selectedOrderId ? updatedOrder : order
+    try {
+      await updateAdminOrderStatus(
+        selectedOrder.id,
+        apiStatus,
+        customerNote
       )
-    )
 
-    setEditDraft(updatedOrder)
-    setIsEditing(false)
+      alert('Order status updated successfully.')
 
-    alert('Order updated (sample data only).')
+      await loadOrders()
+
+      const updatedOrder = await getAdminOrderById(selectedOrder.id)
+      setSelectedOrder(mapOrderDetails(updatedOrder))
+      setNewStatus(mapOrderStatus(updatedOrder.status))
+      setCustomerNote('')
+    } catch (error) {
+      alert(error.message || 'Could not update order status.')
+    } finally {
+      setSavingStatus(false)
+    }
   }
 
-  function cancelEditing() {
+  // Cancel order through the backend.
+  async function cancelOrder() {
     if (!selectedOrder) return
 
-    setEditDraft({
-      ...selectedOrder,
-      items: selectedOrder.items.map((item) => ({ ...item })),
-    })
+    const currentApiStatus = selectedOrder.status.toLowerCase()
+    const allowedStatuses =
+      STATUS_TRANSITIONS[currentApiStatus] || []
 
-    setIsEditing(false)
-  }
+    if (!allowedStatuses.includes('cancelled')) {
+      alert('This order cannot be cancelled from its current status.')
+      return
+    }
 
-  // Save order status and note
-  function saveStatusAndNote() {
-    setOrders((currentOrders) =>
-      currentOrders.map((order) =>
-        order.id === selectedOrderId
-          ? { ...order, status: newStatus, note: customerNote }
-          : order
+    if (!window.confirm(`Cancel order ${selectedOrder.id}?`)) return
+
+    setSavingStatus(true)
+
+    try {
+      await updateAdminOrderStatus(
+        selectedOrder.id,
+        'cancelled',
+        customerNote
       )
-    )
 
-    alert('Order updated (sample data only).')
+      alert('Order cancelled successfully.')
+
+      await loadOrders()
+
+      const updatedOrder = await getAdminOrderById(selectedOrder.id)
+      setSelectedOrder(mapOrderDetails(updatedOrder))
+      setNewStatus('Cancelled')
+      setCustomerNote('')
+    } catch (error) {
+      alert(error.message || 'Could not cancel order.')
+    } finally {
+      setSavingStatus(false)
+    }
   }
 
-  // Cancel order
-  function cancelOrder() {
-    if (!window.confirm(`Cancel order ${selectedOrderId}?`)) return
-
-    setOrders((currentOrders) =>
-      currentOrders.map((order) =>
-        order.id === selectedOrderId
-          ? { ...order, status: 'Cancelled' }
-          : order
-      )
-    )
-
-    setNewStatus('Cancelled')
-  }
-
-  // Export filtered orders
+  // Export filtered orders.
   function exportOrders() {
     const header = ['Order', 'Customer', 'Channel', 'Total', 'Status']
 
@@ -479,14 +494,14 @@ function AdminOrders() {
     URL.revokeObjectURL(url)
   }
 
-  // Select inquiry
+  // Select inquiry.
   function selectInquiry(inquiry) {
     setSelectedInquiryId(inquiry.id)
     setInquiryStatus(inquiry.status)
     setInquiryNote(inquiry.adminNote)
   }
 
-  // Save inquiry
+  // Save inquiry (sample data only).
   function saveInquiry() {
     if (!selectedInquiry) return
 
@@ -505,14 +520,14 @@ function AdminOrders() {
     alert('Inquiry updated (sample data only).')
   }
 
-  // Select booking
+  // Select booking.
   function selectBooking(booking) {
     setSelectedBookingId(booking.id)
     setBookingStatus(booking.status)
     setBookingNote(booking.adminNote)
   }
 
-  // Save booking
+  // Save booking (sample data only).
   function saveBooking() {
     if (!selectedBooking) return
 
@@ -534,6 +549,14 @@ function AdminOrders() {
   function closeMenu() {
     setMenuOpen(false)
   }
+
+  const currentApiStatus = selectedOrder
+    ? selectedOrder.status.toLowerCase()
+    : ''
+
+  const allowedNextStatuses = STATUS_TRANSITIONS[currentApiStatus] || []
+
+  const canCancel = allowedNextStatuses.includes('cancelled')
 
   return (
     <div className="admin-orders-layout">
@@ -633,22 +656,21 @@ function AdminOrders() {
                 onChange={(event) => setStatusFilter(event.target.value)}
               >
                 <option value="All">All Statuses</option>
-                <option value="New">New</option>
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
                 <option value="Preparing">Preparing</option>
                 <option value="Ready">Ready</option>
-                <option value="Shipped">Shipped</option>
-                <option value="Completed">Completed</option>
+                <option value="Fulfilled">Fulfilled</option>
                 <option value="Cancelled">Cancelled</option>
+                <option value="Refunded">Refunded</option>
               </select>
 
               <select
                 value={channelFilter}
                 onChange={(event) => setChannelFilter(event.target.value)}
               >
-                <option value="All">All Channels</option>
-                <option value="Online">Online</option>
-                <option value="Pickup">Pickup</option>
-                <option value="Pop-up">Pop-up</option>
+                <option value="All">All Order Types</option>
+                <option value="Retail">Retail</option>
                 <option value="Wholesale">Wholesale</option>
               </select>
 
@@ -747,13 +769,22 @@ function AdminOrders() {
         {/* Orders tab */}
         {activeTab === 'Orders' ? (
           <>
+            {ordersError && (
+              <div className="admin-orders-error">
+                {ordersError}
+                <button type="button" onClick={loadOrders}>
+                  Try again
+                </button>
+              </div>
+            )}
+
             <div className="admin-orders-content">
               <section className="admin-orders-list">
                 <div className="admin-list-heading">
-                    <h2>All orders</h2>
-                    <span>
-                        Showing {filteredOrders.length} of {orders.length} orders
-                    </span>
+                  <h2>All orders</h2>
+                  <span>
+                    Showing {filteredOrders.length} of {orders.length} orders
+                  </span>
                 </div>
 
                 <div className="admin-orders-table-wrap">
@@ -762,51 +793,65 @@ function AdminOrders() {
                       <tr>
                         <th>ORDER</th>
                         <th>CUSTOMER</th>
-                        <th>CHANNEL</th>
+                        <th>TYPE</th>
                         <th>TOTAL</th>
                         <th>STATUS</th>
                       </tr>
                     </thead>
 
                     <tbody>
-                      {filteredOrders.map((order) => (
-                        <tr
-                          key={order.id}
-                          className={
-                            selectedOrderId === order.id ? 'selected' : ''
-                          }
-                          onClick={() => selectOrder(order)}
-                        >
-                          <td>{order.id}</td>
-                          <td>{order.customer}</td>
-                          <td>{order.channel}</td>
-                          <td>${order.total.toFixed(2)}</td>
-                          <td>
-                            <span
-                              className={`order-status ${order.status.toLowerCase()}`}
-                            >
-                              {order.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-
-                      {filteredOrders.length === 0 && (
+                      {ordersLoading ? (
                         <tr>
-                          <td colSpan="5">No orders found.</td>
+                          <td colSpan="5">Loading orders...</td>
                         </tr>
+                      ) : (
+                        <>
+                          {filteredOrders.map((order) => (
+                            <tr
+                              key={order.id}
+                              className={
+                                selectedOrderId === order.id ? 'selected' : ''
+                              }
+                              onClick={() => selectOrder(order)}
+                            >
+                              <td>#{order.id}</td>
+                              <td>{order.customer}</td>
+                              <td>{order.channel}</td>
+                              <td>${order.total.toFixed(2)}</td>
+                              <td>
+                                <span
+                                  className={`order-status ${order.status.toLowerCase()}`}
+                                >
+                                  {order.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+
+                          {filteredOrders.length === 0 && (
+                            <tr>
+                              <td colSpan="5">No orders found.</td>
+                            </tr>
+                          )}
+                        </>
                       )}
                     </tbody>
                   </table>
                 </div>
               </section>
 
-              {selectedOrder && (
+              {detailLoading && (
+                <section className="admin-order-detail">
+                  <p>Loading order details...</p>
+                </section>
+              )}
+
+              {!detailLoading && selectedOrder && (
                 <section className="admin-order-detail">
                   <div className="admin-order-detail-top">
                     <div>
                       <p>ORDER DETAILS</p>
-                      <h2>{selectedOrder.id}</h2>
+                      <h2>#{selectedOrder.id}</h2>
                     </div>
 
                     <span
@@ -816,278 +861,124 @@ function AdminOrders() {
                     </span>
                   </div>
 
-                  {isEditing ? (
-                    <>
-                      <div className="admin-order-edit-heading">
-                        <h3>Edit Order</h3>
-                        <p>Update customer and order information.</p>
-                      </div>
+                  <div className="admin-order-customer">
+                    <h3>{selectedOrder.customer}</h3>
+                    <p>{selectedOrder.customerId}</p>
+                    <p>{selectedOrder.email}</p>
+                  </div>
 
-                      <h3>Customer Information</h3>
+                  <div className="admin-order-info">
+                    <div>
+                      <span>Order Type</span>
+                      <strong>{selectedOrder.channel}</strong>
+                    </div>
 
-                      <label htmlFor="edit-customer">Customer Name</label>
-                      <input
-                        id="edit-customer"
-                        type="text"
-                        value={editDraft.customer}
-                        onChange={(event) =>
-                          updateDraft('customer', event.target.value)
-                        }
-                      />
+                    <div>
+                      <span>Date</span>
+                      <strong>{selectedOrder.date}</strong>
+                    </div>
+                  </div>
 
-                      <label htmlFor="edit-email">Email</label>
-                      <input
-                        id="edit-email"
-                        type="email"
-                        value={editDraft.email}
-                        onChange={(event) =>
-                          updateDraft('email', event.target.value)
-                        }
-                      />
+                  <h3>Items ordered</h3>
 
-                      <label htmlFor="edit-customer-id">Customer ID</label>
-                      <input
-                        id="edit-customer-id"
-                        type="text"
-                        value={editDraft.customerId}
-                        onChange={(event) =>
-                          updateDraft('customerId', event.target.value)
-                        }
-                      />
-
-                      <h3>Order Information</h3>
-
-                      <label htmlFor="edit-channel">Channel</label>
-                      <select
-                        id="edit-channel"
-                        value={editDraft.channel}
-                        onChange={(event) =>
-                          updateDraft('channel', event.target.value)
-                        }
-                      >
-                        <option value="Pickup">Pickup</option>
-                        <option value="Online">Online</option>
-                        <option value="Pop-up">Pop-up</option>
-                        <option value="Wholesale">Wholesale</option>
-                      </select>
-
-                      <label htmlFor="edit-pickup">Pickup / Delivery</label>
-                      <input
-                        id="edit-pickup"
-                        type="text"
-                        value={editDraft.pickup}
-                        onChange={(event) =>
-                          updateDraft('pickup', event.target.value)
-                        }
-                      />
-
-                      <label htmlFor="edit-date">Order Date</label>
-                      <input
-                        id="edit-date"
-                        type="text"
-                        value={editDraft.date}
-                        onChange={(event) =>
-                          updateDraft('date', event.target.value)
-                        }
-                      />
-
-                      <div className="admin-order-edit-items-heading">
-                        <h3>Items Ordered</h3>
-                        <button type="button" onClick={addItem}>
-                          + Add Item
-                        </button>
-                      </div>
-
-                      {editDraft.items.map((item, index) => (
-                        <div className="admin-order-edit-item" key={index}>
-                          <label htmlFor={`item-name-${index}`}>
-                            Product Name
-                          </label>
-
-                          <input
-                            id={`item-name-${index}`}
-                            type="text"
-                            value={item.name}
-                            onChange={(event) =>
-                              updateDraftItem(index, 'name', event.target.value)
-                            }
-                          />
-
-                          <div className="admin-order-edit-item-fields">
-                            <div>
-                              <label htmlFor={`item-quantity-${index}`}>
-                                Quantity
-                              </label>
-
-                              <input
-                                id={`item-quantity-${index}`}
-                                type="number"
-                                min="1"
-                                value={item.quantity}
-                                onChange={(event) =>
-                                  updateDraftItem(
-                                    index,
-                                    'quantity',
-                                    event.target.value
-                                  )
-                                }
-                              />
-                            </div>
-
-                            <div>
-                              <label htmlFor={`item-price-${index}`}>
-                                Unit Price ($)
-                              </label>
-
-                              <input
-                                id={`item-price-${index}`}
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={item.price}
-                                onChange={(event) =>
-                                  updateDraftItem(
-                                    index,
-                                    'price',
-                                    event.target.value
-                                  )
-                                }
-                              />
-                            </div>
-                          </div>
-
-                          <button
-                            className="admin-order-remove-item"
-                            type="button"
-                            onClick={() => removeItem(index)}
-                          >
-                            Remove item
-                          </button>
-                        </div>
-                      ))}
-
-                      <div className="admin-order-total">
-                        <span>Updated Total</span>
-                        <strong>${calculatedTotal.toFixed(2)}</strong>
-                      </div>
-
-                      <div className="admin-order-edit-actions">
-                        <button
-                          className="save-order-button"
-                          type="button"
-                          onClick={saveOrder}
-                        >
-                          Save Changes
-                        </button>
-
-                        <button
-                          className="cancel-order-button"
-                          type="button"
-                          onClick={cancelEditing}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </>
+                  {selectedOrder.items.length === 0 ? (
+                    <p>Order item details are not available.</p>
                   ) : (
-                    <>
-                      <div className="admin-order-customer">
-                        <h3>{selectedOrder.customer}</h3>
-                        <p>{selectedOrder.customerId}</p>
-                        <p>{selectedOrder.email}</p>
+                    selectedOrder.items.map((item, index) => (
+                      <div
+                        className="admin-order-item"
+                        key={`${item.name}-${index}`}
+                      >
+                        <span>
+                          {item.name} × {item.quantity}
+                        </span>
+                        <strong>
+                          ${(item.price * item.quantity).toFixed(2)}
+                        </strong>
                       </div>
-
-                      <div className="admin-order-info">
-                        <div>
-                          <span>Pickup / Delivery</span>
-                          <strong>{selectedOrder.pickup}</strong>
-                        </div>
-
-                        <div>
-                          <span>Date</span>
-                          <strong>{selectedOrder.date}</strong>
-                        </div>
-                      </div>
-
-                      <h3>Items ordered</h3>
-
-                      {selectedOrder.items.map((item, index) => (
-                        <div
-                          className="admin-order-item"
-                          key={`${item.name}-${index}`}
-                        >
-                          <span>
-                            {item.name} × {item.quantity}
-                          </span>
-                          <strong>
-                            ${(item.price * item.quantity).toFixed(2)}
-                          </strong>
-                        </div>
-                      ))}
-
-                      <div className="admin-order-total">
-                        <span>Total</span>
-                        <strong>${selectedOrder.total.toFixed(2)}</strong>
-                      </div>
-
-                      <button
-                        className="admin-order-edit-button"
-                        type="button"
-                        onClick={startEditing}
-                      >
-                        Edit Order
-                      </button>
-
-                      <label htmlFor="order-status">Update status</label>
-
-                      <select
-                        id="order-status"
-                        value={newStatus}
-                        onChange={(event) => setNewStatus(event.target.value)}
-                      >
-                        {[
-                          'New',
-                          'Preparing',
-                          'Ready',
-                          'Shipped',
-                          'Completed',
-                          'Cancelled',
-                        ].map((status) => (
-                          <option key={status} value={status}>
-                            {status}
-                          </option>
-                        ))}
-                      </select>
-
-                      <label htmlFor="customer-note">Note to customer</label>
-
-                      <textarea
-                        id="customer-note"
-                        rows="3"
-                        value={customerNote}
-                        onChange={(event) =>
-                          setCustomerNote(event.target.value)
-                        }
-                        placeholder="Write a message to the customer..."
-                      />
-
-                      <button
-                        className="save-order-button"
-                        type="button"
-                        onClick={saveStatusAndNote}
-                      >
-                        Save & Notify
-                      </button>
-
-                      <button
-                        className="cancel-order-button"
-                        type="button"
-                        onClick={cancelOrder}
-                      >
-                        Cancel Order
-                      </button>
-                    </>
+                    ))
                   )}
+
+                  <div className="admin-order-total">
+                    <span>Total</span>
+                    <strong>${selectedOrder.total.toFixed(2)}</strong>
+                  </div>
+
+                  <button
+                    className="admin-order-edit-button"
+                    type="button"
+                    disabled
+                    title="Order editing is not available yet."
+                  >
+                    Edit Order (Unavailable)
+                  </button>
+
+                  <label htmlFor="order-status">Update status</label>
+
+                  <select
+                    id="order-status"
+                    value={newStatus}
+                    onChange={(event) => setNewStatus(event.target.value)}
+                    disabled={savingStatus}
+                  >
+                    <option value={selectedOrder.status}>
+                      {selectedOrder.status} (Current)
+                    </option>
+
+                    {allowedNextStatuses.map((status) => (
+                      <option
+                        key={status}
+                        value={mapOrderStatus(status)}
+                      >
+                        {mapOrderStatus(status)}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label htmlFor="customer-note">
+                    Status update note
+                  </label>
+
+                  <textarea
+                    id="customer-note"
+                    rows="3"
+                    maxLength="1000"
+                    value={customerNote}
+                    onChange={(event) =>
+                      setCustomerNote(event.target.value)
+                    }
+                    placeholder="Add a note to the order status history..."
+                    disabled={savingStatus}
+                  />
+
+                  <button
+                    className="save-order-button"
+                    type="button"
+                    onClick={saveStatusAndNote}
+                    disabled={
+                      savingStatus ||
+                      newStatus === selectedOrder.status
+                    }
+                  >
+                    {savingStatus ? 'Saving...' : 'Save Status'}
+                  </button>
+
+                  {canCancel && (
+                    <button
+                      className="cancel-order-button"
+                      type="button"
+                      onClick={cancelOrder}
+                      disabled={savingStatus}
+                    >
+                      Cancel Order
+                    </button>
+                  )}
+                </section>
+              )}
+
+              {!ordersLoading && !selectedOrder && !ordersError && (
+                <section className="admin-order-detail">
+                  <p>Select an order to view its details.</p>
                 </section>
               )}
             </div>
@@ -1147,7 +1038,7 @@ function AdminOrders() {
               <div className="admin-list-heading">
                 <h2>All inquiries</h2>
                 <span>
-                    Showing {filteredInquiries.length} of {inquiries.length} inquiries
+                  Showing {filteredInquiries.length} of {inquiries.length} inquiries
                 </span>
               </div>
 
@@ -1252,7 +1143,7 @@ function AdminOrders() {
               <div className="admin-list-heading">
                 <h2>All event bookings</h2>
                 <span>
-                    Showing {filteredBookings.length} of {bookings.length} bookings
+                  Showing {filteredBookings.length} of {bookings.length} bookings
                 </span>
               </div>
 
