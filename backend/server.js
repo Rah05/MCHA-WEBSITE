@@ -30,6 +30,7 @@ app.use('/api/auth', require('./routes/login')); // POST /api/auth/login (SCRUM-
 app.use('/api/auth', require('./routes/password')); // forgot/reset password (SCRUM-100)
 app.use('/api/orders', require('./routes/orders')); // order history (SCRUM-82, SCRUM-83)
 app.use('/api/orders', require('./routes/orderStatus')); // order status (SCRUM-103)
+app.use('/api/admin/orders', require('./routes/adminOrders')); // every order, for the admin orders page (SCRUM-105)
 app.use('/api/admin/products', require('./routes/adminProducts')); // admin products: add, edit, delete, price (SCRUM-63 to 66)
 
 // Basic error handler
