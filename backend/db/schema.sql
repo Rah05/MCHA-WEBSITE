@@ -82,20 +82,22 @@ CREATE TABLE IF NOT EXISTS order_items (
   INDEX idx_order_items_order (order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Wholesale inquiries from the wholesale page form (SCRUM-91). Every submission is saved
--- here first, so nothing is lost if the notification email fails. user_id is NULL when a
--- guest sends the form. status tracks the owner's follow-up.
+-- Wholesale inquiries from the wholesale page form (SCRUM-90, SCRUM-91). Every submission
+-- is saved here first, so nothing is lost if the notification email fails. user_id is NULL
+-- when a guest sends the form. status tracks the owner's follow-up.
 CREATE TABLE IF NOT EXISTS wholesale_inquiries (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT,
-  business_name VARCHAR(200) NOT NULL,
   contact_name VARCHAR(200) NOT NULL,
   email VARCHAR(255) NOT NULL,
   phone VARCHAR(50),
-  business_type VARCHAR(100),             -- e.g. 'Cafe', 'Restaurant', 'Retail shop'
+  business_name VARCHAR(200) NOT NULL,
+  business_type VARCHAR(100) NOT NULL,    -- from the form's list, e.g. 'Cafe or coffee shop'
+  location VARCHAR(200) NOT NULL,         -- city, state
+  monthly_volume VARCHAR(200),            -- free text, e.g. '2 kg per month'
   website VARCHAR(500),
-  expected_volume VARCHAR(200),           -- free text, e.g. '5 kg of matcha a month'
-  message TEXT NOT NULL,
+  message TEXT,                           -- optional questions or details
+  wants_pricing BOOLEAN NOT NULL DEFAULT FALSE,  -- ticked "I'd like to receive wholesale pricing"
   status ENUM('new', 'contacted', 'closed') NOT NULL DEFAULT 'new',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

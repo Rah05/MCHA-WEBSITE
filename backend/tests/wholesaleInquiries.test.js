@@ -1,4 +1,4 @@
-// Wholesale inquiry tests (SCRUM-91, SCRUM-92). Run with: npm test
+// Wholesale inquiry tests (SCRUM-90, SCRUM-91, SCRUM-92). Run with: npm test
 // Needs a working MySQL database from backend/.env (run `npm run db:setup` first).
 require('dotenv').config();
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
@@ -77,15 +77,17 @@ async function cleanUp() {
   await pool.query('DELETE FROM users WHERE email LIKE ?', [`%${EMAIL_SUFFIX}`]);
 }
 
+// The required fields only.
 const form = (overrides = {}) => ({
-  businessName: 'Leaf & Bean Cafe',
   contactName: 'Sam Rivera',
   email: `sam${EMAIL_SUFFIX}`,
-  message: 'We would like to stock your ceremonial matcha. What are your minimums?',
+  businessName: 'Leaf & Bean Cafe',
+  businessType: 'Cafe or coffee shop',
+  location: 'Sacramento, CA',
   ...overrides,
 });
 
-describe('wholesale inquiries (SCRUM-91, SCRUM-92)', () => {
+describe('wholesale inquiries (SCRUM-90, SCRUM-91, SCRUM-92)', () => {
   before(async () => {
     await cleanUp();
     await addUser('shopper', 'customer');
@@ -107,15 +109,38 @@ describe('wholesale inquiries (SCRUM-91, SCRUM-92)', () => {
     await pool.end();
   });
 
+  test('accepts exactly what the wholesale inquiry form sends (SCRUM-90)', async () => {
+    // The same keys and shapes as handleSubmit in frontend/src/pages/WholesaleInquiry.jsx,
+    // with the optional boxes left empty. If the form changes, this test should change too.
+    const { status, body } = await submit({
+      contactName: 'Sam Rivera',
+      email: `sam${EMAIL_SUFFIX}`,
+      phone: '',
+      businessName: 'Leaf & Bean Cafe',
+      businessType: 'Cafe or coffee shop',
+      location: 'Sacramento, CA',
+      monthlyVolume: '',
+      message: '',
+      wantsPricing: true,
+    });
+    assert.strictEqual(status, 201, JSON.stringify(body));
+    const row = await savedInquiry(body.inquiry.id);
+    assert.strictEqual(row.phone, null);
+    assert.strictEqual(row.monthly_volume, null);
+    assert.strictEqual(row.message, null, 'message is optional');
+    assert.strictEqual(Boolean(row.wants_pricing), true);
+  });
+
   test('a guest sends the form: it is saved and emailed to the owner', async () => {
     const { status, body, emails } = await submit(
       form({
         businessName: '  Leaf & Bean Cafe  ',
         email: `  SAM${EMAIL_SUFFIX.toUpperCase()}  `,
         phone: '555-0100',
-        businessType: 'Cafe',
+        monthlyVolume: '2 kg per month',
         website: 'https://leafandbean.example.com',
-        expectedVolume: '5 kg a month',
+        message: 'We would like to stock your ceremonial matcha. What are your minimums?',
+        wantsPricing: true,
       })
     );
     assert.strictEqual(status, 201);
@@ -126,27 +151,33 @@ describe('wholesale inquiries (SCRUM-91, SCRUM-92)', () => {
     assert.strictEqual(row.business_name, 'Leaf & Bean Cafe', 'trimmed');
     assert.strictEqual(row.email, `sam${EMAIL_SUFFIX}`, 'trimmed and lowercased');
     assert.strictEqual(row.phone, '555-0100');
-    assert.strictEqual(row.business_type, 'Cafe');
+    assert.strictEqual(row.business_type, 'Cafe or coffee shop');
+    assert.strictEqual(row.location, 'Sacramento, CA');
+    assert.strictEqual(row.monthly_volume, '2 kg per month');
     assert.strictEqual(row.website, 'https://leafandbean.example.com');
-    assert.strictEqual(row.expected_volume, '5 kg a month');
+    assert.strictEqual(Boolean(row.wants_pricing), true);
     assert.strictEqual(row.status, 'new');
     assert.strictEqual(row.user_id, null, 'guest inquiry has no account');
 
     assert.match(emails, new RegExp(`to:\\s+${INBOX}`), 'emailed to WHOLESALE_INBOX');
     assert.match(emails, /subject: New wholesale inquiry: Leaf & Bean Cafe/);
+    assert.match(emails, /Location: Sacramento, CA/);
+    assert.match(emails, /Wants wholesale pricing: Yes/);
     assert.match(emails, /ceremonial matcha/);
     assert.match(emails, new RegExp(`inquiry #${body.inquiry.id}`));
     assert.ok(!emails.includes(`to:      sam${EMAIL_SUFFIX}`), 'nothing is emailed to the address in the form');
   });
 
-  test('optional fields can be left out or blank', async () => {
-    const { status, body } = await submit(form({ phone: '', website: '   ', businessType: null }));
+  test('optional fields can be left out; wantsPricing defaults to false', async () => {
+    const { status, body, emails } = await submit(form());
     assert.strictEqual(status, 201);
     const row = await savedInquiry(body.inquiry.id);
     assert.strictEqual(row.phone, null);
+    assert.strictEqual(row.monthly_volume, null);
     assert.strictEqual(row.website, null);
-    assert.strictEqual(row.business_type, null);
-    assert.strictEqual(row.expected_volume, null);
+    assert.strictEqual(row.message, null);
+    assert.strictEqual(Boolean(row.wants_pricing), false);
+    assert.match(emails, /Wants wholesale pricing: No/);
   });
 
   test('a signed-in sender is linked to their account; a bad token still counts as a guest', async () => {
@@ -162,15 +193,17 @@ describe('wholesale inquiries (SCRUM-91, SCRUM-92)', () => {
   test('invalid forms get 400 and nothing is saved', async () => {
     const before = await countInquiries();
     const bad = [
-      [form({ businessName: undefined }), /Business name is required/],
-      [form({ contactName: '   ' }), /Contact name is required/],
+      [form({ contactName: '   ' }), /Your name is required/],
       [form({ email: undefined }), /Email is required/],
-      [form({ message: '' }), /Message is required/],
+      [form({ businessName: undefined }), /Business name is required/],
+      [form({ businessType: '' }), /Type of business is required/],
+      [form({ location: undefined }), /Location is required/],
       [form({ email: 'not-an-email' }), /valid email/],
       [form({ website: 'javascript:alert(1)' }), /Website must be a link/],
       [form({ businessName: 'Leaf\r\nBcc: victim@example.com' }), /Business name must be on one line/],
-      [form({ message: 'x'.repeat(5001) }), /Message must be 5000 characters or fewer/],
+      [form({ message: 'x'.repeat(5001) }), /Questions or details must be 5000 characters or fewer/],
       [form({ phone: 5550100 }), /Phone must be text/],
+      [form({ wantsPricing: 'yes' }), /Wants pricing must be true or false/],
       [form({ discount: '50%' }), /Unknown field: discount/],
       [['not', 'an', 'object'], /JSON object/],
     ];
@@ -223,7 +256,9 @@ describe('wholesale inquiries (SCRUM-91, SCRUM-92)', () => {
       assert.strictEqual(status, 200, who);
       const mine = body.inquiries.filter((i) => i.email.endsWith(EMAIL_SUFFIX));
       assert.ok(mine.length >= 1, `${who} sees the test inquiries`);
-      assert.ok('businessName' in mine[0] && 'message' in mine[0] && 'status' in mine[0]);
+      const i = mine[0];
+      assert.ok('businessName' in i && 'location' in i && 'monthlyVolume' in i && 'status' in i);
+      assert.strictEqual(typeof i.wantsPricing, 'boolean');
     }
   });
 

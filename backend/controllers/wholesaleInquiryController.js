@@ -5,6 +5,9 @@
  *   GET   /api/wholesale/inquiries       admin/staff: list inquiries to follow up on
  *   PATCH /api/wholesale/inquiries/:id   admin/staff: mark one 'contacted' or 'closed'
  *
+ * The fields match the inquiry form on the wholesale page (SCRUM-90,
+ * frontend/src/pages/WholesaleInquiry.jsx). Change both together.
+ *
  * How a submission reaches the owner ("route to the right place for follow-up"):
  *   1. It is saved to the wholesale_inquiries table first. That is the record of truth,
  *      so a failed email never loses an inquiry.
@@ -44,14 +47,13 @@ function isHttpUrl(text) {
   }
 }
 
-// Each form field: its column, label for error messages, and rules.
+// Each form field: its label for error messages, and rules.
 // singleLine fields can't contain line breaks. They end up in the email subject and
 // headers, where a line break could be used to inject extra lines.
+// A boolean field (the "send me pricing" checkbox) is true or false, and false when left out.
 const INQUIRY_FIELDS = {
-  businessName: { column: 'business_name', label: 'Business name', required: true, max: 200, singleLine: true },
-  contactName: { column: 'contact_name', label: 'Contact name', required: true, max: 200, singleLine: true },
+  contactName: { label: 'Your name', required: true, max: 200, singleLine: true },
   email: {
-    column: 'email',
     label: 'Email',
     required: true,
     max: 255,
@@ -59,23 +61,25 @@ const INQUIRY_FIELDS = {
     normalize: (text) => text.toLowerCase(),
     check: (text) => (isEmail(text) ? null : 'Enter a valid email address'),
   },
-  phone: { column: 'phone', label: 'Phone', max: 50, singleLine: true },
-  businessType: { column: 'business_type', label: 'Business type', max: 100, singleLine: true },
+  phone: { label: 'Phone', max: 50, singleLine: true },
+  businessName: { label: 'Business name', required: true, max: 200, singleLine: true },
+  businessType: { label: 'Type of business', required: true, max: 100, singleLine: true },
+  location: { label: 'Location', required: true, max: 200, singleLine: true },
+  monthlyVolume: { label: 'Estimated monthly amount', max: 200, singleLine: true },
   website: {
-    column: 'website',
     label: 'Website',
     max: 500,
     singleLine: true,
     check: (text) => (isHttpUrl(text) ? null : 'Website must be a link starting with http:// or https://'),
   },
-  expectedVolume: { column: 'expected_volume', label: 'Expected order volume', max: 200, singleLine: true },
-  message: { column: 'message', label: 'Message', required: true, max: 5000 },
+  message: { label: 'Questions or details', max: 5000 },
+  wantsPricing: { label: 'Wants pricing', type: 'boolean' },
 };
 
 /**
  * Checks the form against INQUIRY_FIELDS.
  * Returns { error } for the first problem, or { inquiry } with trimmed values
- * (optional fields left blank become null).
+ * (optional text left blank becomes null; wantsPricing left out becomes false).
  */
 function readInquiry(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -89,6 +93,15 @@ function readInquiry(body) {
   const inquiry = {};
   for (const [key, field] of Object.entries(INQUIRY_FIELDS)) {
     const raw = body[key];
+
+    if (field.type === 'boolean') {
+      if (raw !== undefined && raw !== null && typeof raw !== 'boolean') {
+        return { error: `${field.label} must be true or false` };
+      }
+      inquiry[key] = raw === true;
+      continue;
+    }
+
     if (raw !== undefined && raw !== null && typeof raw !== 'string') {
       return { error: `${field.label} must be text` };
     }
@@ -120,14 +133,16 @@ function toInquiry(row) {
   return {
     id: row.id,
     userId: row.user_id,
-    businessName: row.business_name,
     contactName: row.contact_name,
     email: row.email,
     phone: row.phone,
+    businessName: row.business_name,
     businessType: row.business_type,
+    location: row.location,
+    monthlyVolume: row.monthly_volume,
     website: row.website,
-    expectedVolume: row.expected_volume,
     message: row.message,
+    wantsPricing: Boolean(row.wants_pricing),
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -141,15 +156,17 @@ function inquiryEmailBody(id, inquiry) {
     'A business sent a wholesale inquiry from the M.CHA website.',
     '',
     line('Business', inquiry.businessName),
+    line('Type of business', inquiry.businessType),
+    line('Location', inquiry.location),
     line('Contact', inquiry.contactName),
     line('Email', inquiry.email),
     line('Phone', inquiry.phone),
-    line('Business type', inquiry.businessType),
     line('Website', inquiry.website),
-    line('Expected volume', inquiry.expectedVolume),
+    line('Estimated monthly amount', inquiry.monthlyVolume),
+    `Wants wholesale pricing: ${inquiry.wantsPricing ? 'Yes' : 'No'}`,
     '',
-    'Message:',
-    inquiry.message,
+    'Questions or details:',
+    inquiry.message || '(none)',
     '',
     `Reply to ${inquiry.email} to follow up. This is inquiry #${id}.`,
   ].join('\n');
@@ -177,8 +194,8 @@ async function notifyOwner(id, inquiry) {
 }
 
 // POST /api/wholesale/inquiries
-// Body: { businessName, contactName, email, message } are required. Optional: phone,
-// businessType, website, expectedVolume.
+// Body: { contactName, email, businessName, businessType, location } are required.
+// Optional: phone, monthlyVolume, website, message, wantsPricing (true/false).
 // Returns 201 { message, inquiry: { id, status } }, or 400 with { error } for invalid input.
 // Guests can send it. If the sender is signed in, the inquiry is linked to their account.
 async function submitInquiry(req, res, next) {
@@ -191,18 +208,21 @@ async function submitInquiry(req, res, next) {
   try {
     const [result] = await pool.query(
       `INSERT INTO wholesale_inquiries
-         (user_id, business_name, contact_name, email, phone, business_type, website, expected_volume, message)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (user_id, contact_name, email, phone, business_name, business_type, location,
+          monthly_volume, website, message, wants_pricing)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         req.user ? req.user.id : null,
-        inquiry.businessName,
         inquiry.contactName,
         inquiry.email,
         inquiry.phone,
+        inquiry.businessName,
         inquiry.businessType,
+        inquiry.location,
+        inquiry.monthlyVolume,
         inquiry.website,
-        inquiry.expectedVolume,
         inquiry.message,
+        inquiry.wantsPricing,
       ]
     );
     await notifyOwner(result.insertId, inquiry);

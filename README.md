@@ -148,7 +148,7 @@ A passing run ends with `# fail 0`. To run a single file: `node --test tests/log
 | `tests/schema.test.js` | Database rules for products and orders | SCRUM-120 |
 | `tests/adminProducts.test.js` | Admin add and edit product API: admin only, required fields, invalid input rejected | SCRUM-63, SCRUM-64 |
 | `tests/products.test.js` | Shop products API and hidden wholesale pricing: guests and customers never get `wholesalePrice`; wholesale, staff, and admin do; hidden products stay hidden; approving or removing a wholesale account applies immediately | SCRUM-89, SCRUM-92 |
-| `tests/wholesaleInquiries.test.js` | Wholesale inquiry form: saved and emailed to the owner, invalid forms rejected, still saved if the email fails, only admin/staff can list and update inquiries | SCRUM-91, SCRUM-92 |
+| `tests/wholesaleInquiries.test.js` | Wholesale inquiry form: accepts exactly what the wholesale page's form sends, saved and emailed to the owner, invalid forms rejected, still saved if the email fails, only admin/staff can list and update inquiries | SCRUM-90, SCRUM-91, SCRUM-92 |
 
 Good to know:
 
@@ -255,7 +255,7 @@ Defined in `backend/db/schema.sql`:
 | `products` | Name, category, `price`, `wholesale_price` (NULL = not sold wholesale), `stock`, `stock_label` (e.g. "Made to order"), `is_available` |
 | `orders` | One per checkout: customer (or NULL `user_id` for guests), `order_type` (retail/wholesale), `status` (pending → paid → fulfilled, or cancelled/refunded), totals, `square_payment_id` |
 | `order_items` | Products in each order, with the name and price **copied at checkout** so old orders stay correct after price changes |
-| `wholesale_inquiries` | Wholesale inquiry form submissions: business and contact details, message, and follow-up `status` (new → contacted → closed) |
+| `wholesale_inquiries` | Wholesale inquiry form submissions: contact and business details, location, monthly amount, whether they want pricing, message, and follow-up `status` (new → contacted → closed) |
 
 Rules the database enforces:
 
@@ -328,6 +328,8 @@ Each product has `id`, `name`, `description`, `category`, `price`, `stock`, `sto
 
 ## Wholesale inquiries API (SCRUM-91)
 
+The form on the wholesale page (SCRUM-90, `frontend/src/pages/WholesaleInquiry.jsx`) sends these exact fields. If you change one side, change the other.
+
 | Route | Who | What it does |
 |---|---|---|
 | `POST /api/wholesale/inquiries` | Anyone | Send the wholesale inquiry form. Returns **201** `{ message, inquiry: { id, status } }`. |
@@ -338,16 +340,18 @@ Form fields:
 
 | Field | Notes |
 |---|---|
-| `businessName` | **Required**, up to 200 |
 | `contactName` | **Required**, up to 200 |
 | `email` | **Required**, a valid email |
-| `message` | **Required**, up to 5000 |
+| `businessName` | **Required**, up to 200 |
+| `businessType` | **Required**, up to 100, e.g. `Cafe or coffee shop` |
+| `location` | **Required**, up to 200, e.g. `Sacramento, CA` |
 | `phone` | Optional, up to 50 |
-| `businessType` | Optional, up to 100, e.g. `Cafe` |
+| `monthlyVolume` | Optional, up to 200, e.g. `2 kg per month` |
 | `website` | Optional, an `http(s)` link |
-| `expectedVolume` | Optional, up to 200, e.g. `5 kg of matcha a month` |
+| `message` | Optional, up to 5000 |
+| `wantsPricing` | Optional, `true` / `false` (defaults to `false`) |
 
-- Invalid input returns **400** with an `error` message you can show on the form. Unknown fields are rejected. Fields other than `message` must be on one line.
+- Invalid input returns **400** with an `error` message you can show on the form. Unknown fields are rejected, so a renamed field fails loudly instead of being lost. Fields other than `message` must be on one line.
 - Every inquiry is saved first, then emailed to `WHOLESALE_INBOX`. If the email fails, the inquiry is still saved and can be seen with `GET /api/wholesale/inquiries`.
 - If the sender is signed in, the inquiry is linked to their account. Nothing is emailed to the address typed in the form.
 
