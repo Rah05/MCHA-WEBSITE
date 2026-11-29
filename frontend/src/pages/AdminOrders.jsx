@@ -177,9 +177,6 @@ function AdminOrders() {
   const [newStatus, setNewStatus] = useState('Pending')
   const [customerNote, setCustomerNote] = useState('')
 
-  // Order editing is disabled until a backend editing API exists.
-  const [isEditing] = useState(false)
-
   // Inquiries (sample data)
   const [inquiries, setInquiries] = useState(sampleInquiries)
   const [selectedInquiryId, setSelectedInquiryId] = useState(
@@ -235,7 +232,11 @@ function AdminOrders() {
   }
 
   useEffect(() => {
-    loadOrders()
+    const timer = setTimeout(() => {
+      loadOrders()
+    }, 0)
+
+    return () => clearTimeout(timer)
   }, [])
 
   // Load the full details whenever the selected order changes.
