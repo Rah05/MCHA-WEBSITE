@@ -1,6 +1,7 @@
 import Header from '../components/Header'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
+import WholesalePricing from '../components/WholesalePricing'
 import './Wholesale.css'
 
 // Only a draft based on old page, needs to be approved with client before launch!!
@@ -119,6 +120,12 @@ function Wholesale() {
               ))}
             </div>
           </div>
+        </section>
+
+        <section className="wholesale-section">
+          <p className="wholesale-eyebrow">Pricing</p>
+          <h2>Wholesale pricing</h2>
+          <WholesalePricing />
         </section>
 
         <section className="wholesale-section">
