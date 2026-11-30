@@ -7,6 +7,14 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [signedIn] = useState(() => Boolean(getSessionToken()))
+  const [user] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('user') || 'null')
+    } catch {
+      return null
+    }
+  })
+  const isAdmin = ['admin', 'staff'].includes(user?.role)
 
   // Session expiry (SCRUM-101): if the token runs out while this page is open, sign out
   // and send the user to log in again, rather than leaving a page that silently fails.
@@ -40,6 +48,11 @@ function Header() {
 
         {signedIn && (
           <a href="/orders" onClick={() => setMenuOpen(false)}>My ORDERS</a>
+        )}
+        {isAdmin && (
+          <a href="/admin/orders" onClick={() => setMenuOpen(false)}>
+            ADMIN DASHBOARD
+          </a>
         )}
       </nav>
 
