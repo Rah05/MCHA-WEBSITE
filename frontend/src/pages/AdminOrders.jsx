@@ -376,8 +376,10 @@ function AdminOrders() {
 
   // Select an order.
   function selectOrder(order) {
+    // Do nothing if the order is already selected
+    if (order.id === selectedOrderId) return
     setSelectedOrderId(order.id)
-    setSelectedOrder(order)
+    setSelectedOrder(null)
     setNewStatus(order.status)
     setCustomerNote('')
   }
@@ -586,7 +588,7 @@ function AdminOrders() {
 
         <nav className="admin-orders-nav">
           <a href="#dashboard" onClick={closeMenu}>Dashboard</a>
-          <a href="#products" onClick={closeMenu}>Products & Pricing</a>
+          <a href="/admin/products" onClick={closeMenu}>Products & Pricing</a>
           <a href="#wholesale" onClick={closeMenu}>Wholesale</a>
           <a href="#calendar" onClick={closeMenu}>Pop-ups & Calendar</a>
           <a href="#events" onClick={closeMenu}>Event Requests</a>
