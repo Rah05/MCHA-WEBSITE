@@ -7,6 +7,7 @@ import ResetPassword from './pages/ResetPassword'
 import OrderHistory from './pages/OrderHistory'
 import OrderDetail from './pages/OrderDetail'
 import Wholesale from './pages/Wholesale'
+import WholesaleInquiry from './pages/WholesaleInquiry'
 import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
 import EventRequests from './pages/EventRequests'
@@ -61,7 +62,8 @@ function App() {
   if (path === '/shop' || path === '/preview/shop') return <Shop />
 
   if (path === '/wholesale') return <Wholesale />
-
+  if (path === '/wholesale/inquiry') return <WholesaleInquiry />
+  
   return <Home />
 }
 
