@@ -4,10 +4,11 @@
 
 CREATE TABLE IF NOT EXISTS roles (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(30) NOT NULL UNIQUE  -- 'admin', 'staff', 'customer'
+  name VARCHAR(30) NOT NULL UNIQUE  -- 'admin', 'staff', 'customer', 'wholesale'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO roles (name) VALUES ('admin'), ('staff'), ('customer');
+-- 'wholesale' is a business account an admin has approved to see wholesale prices (SCRUM-89).
+INSERT IGNORE INTO roles (name) VALUES ('admin'), ('staff'), ('customer'), ('wholesale');
 
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -92,4 +93,27 @@ CREATE TABLE IF NOT EXISTS order_status_history (
   CONSTRAINT fk_osh_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
   CONSTRAINT fk_osh_user FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_osh_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Wholesale inquiries from the wholesale page form (SCRUM-90, SCRUM-91). Every submission
+-- is saved here first, so nothing is lost if the notification email fails. user_id is NULL
+-- when a guest sends the form. status tracks the owner's follow-up.
+CREATE TABLE IF NOT EXISTS wholesale_inquiries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  contact_name VARCHAR(200) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50),
+  business_name VARCHAR(200) NOT NULL,
+  business_type VARCHAR(100) NOT NULL,    -- from the form's list, e.g. 'Cafe or coffee shop'
+  location VARCHAR(200) NOT NULL,         -- city, state
+  monthly_volume VARCHAR(200),            -- free text, e.g. '2 kg per month'
+  website VARCHAR(500),
+  message TEXT,                           -- optional questions or details
+  wants_pricing BOOLEAN NOT NULL DEFAULT FALSE,  -- ticked "I'd like to receive wholesale pricing"
+  status ENUM('new', 'contacted', 'closed') NOT NULL DEFAULT 'new',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_wholesale_inquiries_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_wholesale_inquiries_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
