@@ -46,3 +46,12 @@ export async function getOrderById(orderId) {
   const data = await getJson(`/api/orders/${orderId}`, 'Could not load order details')
   return data.order
 }
+
+
+// Get status and status history for one order
+export async function getOrderStatus(orderId) {
+  return await getJson(
+    `/api/orders/${orderId}/status`,
+    'Could not load order status'
+  )
+}
