@@ -28,6 +28,57 @@ async function applyColumnUpdates(db) {
   }
 }
 
+// The same problem for ENUM columns: when schema.sql adds a value to an ENUM, an existing
+// table keeps the old list, and inserting the new value fails with "Data truncated".
+// Each entry is the column's full, current list; a missing value is added with MODIFY.
+// Values are only ever added: if the database has a value that isn't in the list, the
+// column is left alone (a MODIFY would fail on, or silently blank, rows using it).
+// Keep `values` and `notNullDefault` in step with the column in schema.sql.
+const ENUM_UPDATES = [
+  // SCRUM-103: adds 'preparing' and 'ready' between 'paid' and 'fulfilled'.
+  {
+    table: 'orders',
+    column: 'status',
+    values: ['pending', 'paid', 'preparing', 'ready', 'fulfilled', 'cancelled', 'refunded'],
+    notNullDefault: 'pending',
+  },
+];
+
+/** Reads an ENUM column's values, e.g. "enum('a','b')" -> ['a', 'b']. null if not an ENUM. */
+function parseEnumValues(columnType) {
+  const match = /^enum\((.*)\)$/i.exec(columnType);
+  if (!match) return null;
+  return [...match[1].matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
+}
+
+async function applyEnumUpdates(db, updates = ENUM_UPDATES) {
+  for (const { table, column, values, notNullDefault } of updates) {
+    const [rows] = await db.query(
+      'SELECT COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      [table, column]
+    );
+    if (rows.length === 0) continue; // table or column not created yet; schema.sql handles it
+    const current = parseEnumValues(rows[0].type);
+    if (!current) continue;
+
+    const missing = values.filter((v) => !current.includes(v));
+    if (missing.length === 0) continue;
+    const unknown = current.filter((v) => !values.includes(v));
+    if (unknown.length > 0) {
+      console.warn(
+        `Skipped updating ${table}.${column}: the database has values not in setup.js (${unknown.join(', ')}).`
+      );
+      continue;
+    }
+
+    const list = values.map((v) => db.escape(v)).join(',');
+    await db.query(
+      `ALTER TABLE \`${table}\` MODIFY \`${column}\` ENUM(${list}) NOT NULL DEFAULT ${db.escape(notNullDefault)}`
+    );
+    console.log(`Added ${missing.join(', ')} to ${table}.${column}.`);
+  }
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) {
     console.error('DATABASE_URL is not set. Copy .env.example to .env and fill it in.');
@@ -59,6 +110,7 @@ async function main() {
   });
   await db.query(schema);
   await applyColumnUpdates(db);
+  await applyEnumUpdates(db);
   if (process.argv.includes('--seed')) {
     await db.query(fs.readFileSync(path.join(__dirname, 'seed.sql'), 'utf8'));
     const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM products');
@@ -70,7 +122,12 @@ async function main() {
   console.log(`Database "${database}" is ready. Tables: ${tables.map((t) => Object.values(t)[0]).join(', ')}`);
 }
 
-main().catch((err) => {
-  console.error('Database setup failed:', err.code || '', err.message);
-  process.exit(1);
-});
+// Runs only as `npm run db:setup`; tests require this file for its helpers.
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('Database setup failed:', err.code || '', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { ENUM_UPDATES, parseEnumValues, applyEnumUpdates };
