@@ -126,3 +126,35 @@
 .wholesale-band .card__title {
   color: var(--color-green-900);
 }
+
+.wholesale-pricing-wrapper {
+  overflow-x: auto;
+  margin: var(--space-3) 0;
+}
+
+.wholesale-pricing-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wholesale-pricing-table th,
+.wholesale-pricing-table td {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.wholesale-pricing-table th {
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+
+.wholesale-pricing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.wholesale-pricing-error {
+  color: var(--color-error);
+}
