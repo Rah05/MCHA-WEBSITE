@@ -276,7 +276,37 @@ Both routes need a signed-in user (`Authorization: Bearer <token>`).
 
 - A customer asking for someone else's order gets **404 "Order not found"** (not 403), so order numbers can't be guessed.
 - Item names and prices are the ones saved at checkout, so they don't change if a product is edited later.
-- `status` is one of `pending`, `paid`, `fulfilled`, `cancelled`, `refunded`.
+- `status` is one of `pending`, `paid`, `preparing`, `ready`, `fulfilled`, `cancelled`, `refunded`.
+
+## Admin orders API (SCRUM-105)
+
+`GET /api/admin/orders` lists **every** order for the admin orders page. **Admin and staff only** (401 if signed out, 403 for customers).
+
+| Query parameter | Values | Default |
+|---|---|---|
+| `status` | `pending`, `paid`, `preparing`, `ready`, `fulfilled`, `cancelled`, `refunded` | all |
+| `type` | `retail`, `wholesale` | all |
+| `q` | Search: an order number (`123` or `#123`), or part of the customer's email or name | none |
+| `limit` | 1–100 | 50 |
+| `offset` | 0 or more | 0 |
+
+Returns, newest first:
+
+```json
+{
+  "orders": [{ "id": 42, "orderNumber": 42, "createdAt": "…", "updatedAt": "…", "status": "paid",
+               "orderType": "retail", "customerName": "Alice Tanaka", "customerEmail": "alice@example.com",
+               "userId": 7, "isGuest": false, "total": 64.5, "itemCount": 3 }],
+  "total": 12,
+  "limit": 50,
+  "offset": 0,
+  "counts": { "all": 12, "pending": 1, "paid": 6, "preparing": 2, "ready": 0, "fulfilled": 3, "cancelled": 0, "refunded": 0 }
+}
+```
+
+- `total` is how many orders match the filters, for paging. `counts` ignores the `status` filter (but follows `type` and `q`), so the page can show a number on every status tab.
+- Unknown or repeated parameters (a typo like `stauts=paid`) get a **400** instead of an unfiltered list.
+- To open one order with its items, use `GET /api/orders/:orderId` (admin and staff can open any order). To change its status, use `PATCH /api/orders/:id/status`.
 
 ## Admin products API (SCRUM-63 to SCRUM-66)
 

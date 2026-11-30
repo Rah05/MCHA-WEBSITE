@@ -1,3 +1,4 @@
+
 import Home from './pages/Home'
 import Registration from './pages/Registration'
 import Login from './pages/Login'
@@ -5,39 +6,61 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import OrderHistory from './pages/OrderHistory'
 import OrderDetail from './pages/OrderDetail'
+import Wholesale from './pages/Wholesale'
 import AdminProducts from './pages/AdminProducts'
+import AdminOrders from './pages/AdminOrders'
+import EventRequests from './pages/EventRequests'
+import EventBooking from './pages/EventBooking'
+import WhereAreWeToday from './components/WhereAreWeToday'
+import Shop from './pages/ShopPage'
+import { getSessionToken } from './api/auth'
 
 function App() {
-  const path = window.location.pathname
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
 
-  if (path === '/register') {
-    return <Registration />
+  // Identify admin-only pages.
+  const isAdminPage =
+    path === '/admin/products' ||
+    path === '/admin/orders' ||
+    path === '/admin/events'
+
+  // Protect admin pages.
+  if (isAdminPage) {
+    const token = getSessionToken()
+    const user = JSON.parse(localStorage.getItem('user') || 'null')
+
+    // Redirect signed-out users to login.
+    if (!token) {
+      window.location.replace('/login')
+      return null
+    }
+
+    // Only admins and staff can access admin pages.
+    if (!user || !['admin', 'staff'].includes(user.role)) {
+      window.location.replace('/')
+      return null
+    }
   }
 
-  if (path === '/login') {
-    return <Login />
-  }
+  if (path === '/register') return <Registration />
+  if (path === '/login') return <Login />
+  if (path === '/forgot-password') return <ForgotPassword />
+  if (path === '/reset-password') return <ResetPassword />
 
-  // Forgot/reset password flow (SCRUM-100)
-  if (path === '/forgot-password') {
-    return <ForgotPassword />
-  }
+  if (path === '/orders') return <OrderHistory />
+  if (path.startsWith('/orders/')) return <OrderDetail />
 
-  if (path === '/reset-password') {
-    return <ResetPassword />
-  }
+  if (path === '/admin/products') return <AdminProducts />
+  if (path === '/admin/orders') return <AdminOrders />
+  if (path === '/admin/events') return <EventRequests />
 
-  if (path === '/orders') {
-    return <OrderHistory />
-  }
+  if (path === '/events/book') return <EventBooking />
 
-  if (path.startsWith('/orders/')) {
-    return <OrderDetail />
-  }
+  if (path === '/preview/location-banner') return <WhereAreWeToday />
 
-  if (path === '/admin/products') {
-    return <AdminProducts />
-  }
+  if (path === '/shop' || path === '/preview/shop') return <Shop />
+
+  if (path === '/wholesale') return <Wholesale />
 
   return <Home />
 }

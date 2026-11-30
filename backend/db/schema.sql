@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_email VARCHAR(255) NOT NULL,   -- copied at checkout so guest orders have a contact
   customer_name VARCHAR(200),
   order_type ENUM('retail', 'wholesale') NOT NULL DEFAULT 'retail',
-  status ENUM('pending', 'paid', 'fulfilled', 'cancelled', 'refunded') NOT NULL DEFAULT 'pending',
+  status ENUM('pending','paid','preparing','ready','fulfilled','cancelled','refunded') NOT NULL DEFAULT 'pending',
   subtotal DECIMAL(10,2) NOT NULL,
   total DECIMAL(10,2) NOT NULL,
   square_payment_id VARCHAR(100) UNIQUE,  -- set once Square confirms payment
@@ -80,6 +80,19 @@ CREATE TABLE IF NOT EXISTS order_items (
   CONSTRAINT chk_order_items_quantity CHECK (quantity > 0),
   CONSTRAINT chk_order_items_price CHECK (unit_price >= 0),
   INDEX idx_order_items_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Order status history: one row per status change (SCRUM-103).
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  status ENUM('pending','paid','preparing','ready','fulfilled','cancelled','refunded') NOT NULL,
+  note TEXT,
+  changed_by INT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_osh_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_osh_user FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_osh_order (order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Wholesale inquiries from the wholesale page form (SCRUM-90, SCRUM-91). Every submission
