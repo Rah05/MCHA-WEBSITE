@@ -1,25 +1,84 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Header from '../components/Header'
 import { addToCart, getCart } from '../utils/cart'
-
-const products = [
-{ id: 'm-blend', name: 'M. Blend 30g', price: 30 },
-{ id: 'latte-mix', name: 'Matcha Latte Mix', price: 24 },
-{ id: 'hojicha', name: 'Hojicha Powder', price: 26 },
-{ id: 'chawan', name: 'Chawan Bowl', price: 42 }
-]
+import { getProducts } from '../api/products'
 
 function Home() {
+const [products, setProducts] = useState([])
 const [cart, setCart] = useState(getCart)
 const [message, setMessage] = useState('')
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
+
+useEffect(() => {
+let active = true
+
+async function loadProducts() {
+try {
+const data = await getProducts()
+
+if (!Array.isArray(data.products)) {
+throw new Error('Invalid product response.')
+}
+
+const featured = data.products
+.filter(product =>
+product.stockLabel != null ||
+Number(product.stock) > 0
+)
+.slice(0, 4)
+.map(product => ({
+...product,
+price: Number(product.price),
+stock: product.stockLabel != null
+? 99
+: Math.max(0, Math.min(99, Number(product.stock) || 0))
+}))
+
+if (active) {
+setProducts(featured)
+}
+} catch (err) {
+if (active) {
+setError('Unable to load featured products.')
+}
+} finally {
+if (active) {
+setLoading(false)
+}
+}
+}
+
+loadProducts()
+
+return () => {
+active = false
+}
+}, [])
 
 const count = cart.reduce(
-(total, item) => total + item.quantity, 0
+(total, item) => total + item.quantity,
+0
 )
 
 function handleAdd(product) {
-setCart(addToCart(product))
+const existing = getCart().find(
+item => Number(item.id) === Number(product.id)
+)
+
+if ((existing?.quantity || 0) >= product.stock) {
+setMessage('Available quantity limit reached.')
+return
+}
+
+setCart(addToCart({
+id: product.id,
+name: product.name,
+price: product.price,
+image: product.imageUrl || '',
+stock: product.stock
+}))
+
 setMessage(`${product.name} added to cart.`)
 }
 
@@ -85,26 +144,75 @@ VIEW CART ({count})
 <p role="status">{message}</p>
 </div>
 
+{loading && <p>Loading products...</p>}
+
+{error && <p role="alert">{error}</p>}
+
+{!loading && !error && products.length === 0 && (
+<p>No featured products currently available.</p>
+)}
+
 <div className="products-grid">
-{products.map(product => (
+{products.map(product => {
+const quantityInCart = cart.find(
+item => Number(item.id) === Number(product.id)
+)?.quantity || 0
+
+const stockLimit =
+quantityInCart >= product.stock
+
+return (
 <div
 className="product-card"
 key={product.id}
 >
 <div className="product-image">
-{product.name}
+{product.imageUrl ? (
+<img
+src={product.imageUrl}
+alt={product.name}
+style={{
+width: '100%',
+height: '100%',
+objectFit: 'cover'
+}}
+/>
+) : (
+product.name
+)}
 </div>
 
 <h3>{product.name}</h3>
-<p>${product.price}</p>
+
+<p>${product.price.toFixed(2)}</p>
+
+{product.stockLabel && (
+<p>{product.stockLabel}</p>
+)}
 
 <button
+disabled={stockLimit}
 onClick={() => handleAdd(product)}
 >
-ADD TO CART
+{stockLimit
+? 'QUANTITY LIMIT REACHED'
+: 'ADD TO CART'}
 </button>
 </div>
-))}
+)
+})}
+</div>
+
+<div style={{ marginTop: '24px' }}>
+<a
+href="/shop"
+style={{
+color: '#345443',
+fontWeight: 'bold'
+}}
+>
+VIEW ALL PRODUCTS
+</a>
 </div>
 </section>
 
