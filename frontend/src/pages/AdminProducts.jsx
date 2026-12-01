@@ -110,7 +110,7 @@ function AdminProducts() {
           <a href="#wholesale">Wholesale</a>
           <a href="#popups">Pop-ups & Calendar</a>
           <a href="#events">Event Requests</a>
-          <a href="#orders">Orders & Inquiries</a>
+          <a href="/admin/orders">Orders & Inquiries</a>
           <a href="#schedules">Employee Schedules</a>
           <a href="#visitors">Visitor Records</a>
         </nav>
