@@ -153,8 +153,11 @@ describe('admin orders list API (SCRUM-105)', () => {
     const byHash = await get(`/api/admin/orders?q=%23${ids.guestPending}`, tokens.boss);
     assert.ok(byHash.body.orders.some((o) => o.id === ids.guestPending), '#order number');
 
+    // Test files run in parallel, so another file's orders could share a name: look only
+    // at this file's orders (its customer emails end in TAG).
     const byName = await get('/api/admin/orders?q=alice%20tanaka', tokens.boss);
-    assert.deepStrictEqual(byName.body.orders.map((o) => o.id), [ids.alicePaid2, ids.alicePaid], 'name, any case');
+    const ours = byName.body.orders.filter((o) => o.customerEmail.endsWith(`@${TAG}`));
+    assert.deepStrictEqual(ours.map((o) => o.id), [ids.alicePaid2, ids.alicePaid], 'name, any case');
 
     const byEmail = await get(`/api/admin/orders?q=guest%40${TAG}`, tokens.boss);
     assert.deepStrictEqual(byEmail.body.orders.map((o) => o.id), [ids.guestPending]);

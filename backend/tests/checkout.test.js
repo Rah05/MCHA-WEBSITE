@@ -34,10 +34,12 @@ async function addProduct(key, { price, stock = 0, stockLabel = null, available 
 
 const stockOf = async (key) => (await pool.query('SELECT stock FROM products WHERE id = ?', [ids[key]]))[0][0].stock;
 
+// A name no other test file uses: test files run in parallel, and adminOrders.test.js
+// searches orders by customer name.
 const customer = (overrides = {}) => ({
-  firstName: 'Alice',
-  lastName: 'Tanaka',
-  email: `Alice@${TAG}`,
+  firstName: 'Checkout',
+  lastName: 'Shopper',
+  email: `Shopper@${TAG}`,
   phone: '(916) 555-0100',
   address: '6000 J Street',
   apartment: 'Apt 4',
@@ -148,11 +150,11 @@ describe('cart quote and checkout API (SCRUM-85, SCRUM-86)', () => {
     const { order } = body;
     assert.strictEqual(order.status, 'pending');
     assert.deepStrictEqual([order.subtotal, order.shipping, order.total], [67, 5, 72]);
-    assert.strictEqual(order.customerEmail, `alice@${TAG}`, 'email is lowercased');
+    assert.strictEqual(order.customerEmail, `shopper@${TAG}`, 'email is lowercased');
 
     const [[row]] = await pool.query('SELECT * FROM orders WHERE id = ?', [order.orderNumber]);
     assert.strictEqual(row.user_id, null, 'guest order');
-    assert.strictEqual(row.customer_name, 'Alice Tanaka');
+    assert.strictEqual(row.customer_name, 'Checkout Shopper');
     assert.deepStrictEqual(
       [row.customer_phone, row.shipping_address, row.shipping_address2, row.shipping_city, row.shipping_state, row.shipping_zip, row.shipping_country],
       ['(916) 555-0100', '6000 J Street', 'Apt 4', 'Sacramento', 'CA', '95819', 'United States']

@@ -399,6 +399,7 @@ The cart lives in the browser (`frontend/src/utils/cart.js`). These routes are o
 - **Stock:** products with a `stockLabel` (e.g. "Made to order") aren't counted. Every other product needs enough stock. Checkout takes the stock in the same transaction that saves the order, so two shoppers can't buy the last item.
 - If anything can't be bought any more (sold out, not enough left, hidden), quote returns `ok: false` with a `problem` per line, and checkout returns **409** with the same `items` and **saves nothing**. Ask the shopper to review their cart.
 - Orders start as **`pending`**. Card payment (SCRUM-87) sets them to `paid` once Square confirms. Stock taken by an order that's never paid isn't put back yet; that's part of SCRUM-87 (cancelling an order).
+- Checkout always saves `order_type = 'retail'` at **retail prices**, even for an approved wholesale account. Wholesale ordering goes through the inquiry form for now.
 - Run `npm run db:setup` after pulling: it adds the new phone, shipping address and `shipping_cost` columns to `orders`.
 
 ## Querying MySQL
