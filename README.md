@@ -385,6 +385,23 @@ Form fields:
 - Every inquiry is saved first, then emailed to `WHOLESALE_INBOX`. If the email fails, the inquiry is still saved and can be seen with `GET /api/wholesale/inquiries`.
 - If the sender is signed in, the inquiry is linked to their account. Nothing is emailed to the address typed in the form.
 
+## Cart and checkout API (SCRUM-85, SCRUM-86)
+
+The cart lives in the browser (`frontend/src/utils/cart.js`). These routes are open to guests; a signed-in shopper's order is linked to their account. Call them through `frontend/src/api/checkout.js` (`quoteCart(cart)`, `placeOrder(cart, details)`), which sends only product ids and quantities.
+
+| Route | Body | Returns |
+|---|---|---|
+| `POST /api/cart/quote` | `{ items: [{ productId, quantity }] }` | `{ ok, items: [{ productId, name, unitPrice, quantity, lineTotal, imageUrl, stock, stockLabel, available, problem }], subtotal, shipping, total }` |
+| `POST /api/checkout` | `{ items, customer: { firstName, lastName, email, phone?, address, apartment?, city, state, zip, country } }` | **201** `{ order: { orderNumber, status: "pending", subtotal, shipping, total, customerEmail, items } }` |
+
+- **Prices always come from the database.** A cart line can only say which product and how many (1–99); a `price` field is rejected, so an edited cart can't change what an order costs. Show the prices from the response, not the ones saved in the cart.
+- **Shipping is a flat $5.00** on any non-empty order. `total = subtotal + shipping`.
+- **Stock:** products with a `stockLabel` (e.g. "Made to order") aren't counted. Every other product needs enough stock. Checkout takes the stock in the same transaction that saves the order, so two shoppers can't buy the last item.
+- If anything can't be bought any more (sold out, not enough left, hidden), quote returns `ok: false` with a `problem` per line, and checkout returns **409** with the same `items` and **saves nothing**. Ask the shopper to review their cart.
+- Orders start as **`pending`**. Card payment (SCRUM-87) sets them to `paid` once Square confirms. Stock taken by an order that's never paid isn't put back yet; that's part of SCRUM-87 (cancelling an order).
+- Checkout always saves `order_type = 'retail'` at **retail prices**, even for an approved wholesale account. Wholesale ordering goes through the inquiry form for now.
+- Run `npm run db:setup` after pulling: it adds the new phone, shipping address and `shipping_cost` columns to `orders`.
+
 ## Querying MySQL
 
 Import the shared pool with `const pool = require('../db/pool');`. If you're used to Postgres (`pg`), three things are different:

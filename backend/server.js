@@ -34,6 +34,7 @@ app.use('/api/admin/orders', require('./routes/adminOrders')); // every order, f
 app.use('/api/admin/products', require('./routes/adminProducts')); // admin products: add, edit, delete, price (SCRUM-63 to 66)
 app.use('/api/products', require('./routes/products')); // public shop catalog; wholesale prices only for approved accounts (SCRUM-89)
 app.use('/api/wholesale', require('./routes/wholesale')); // wholesale inquiry form and follow-up (SCRUM-91)
+app.use('/api', require('./routes/checkout')); // POST /api/cart/quote, POST /api/checkout (SCRUM-85, SCRUM-86)
 
 // Basic error handler
 app.use((err, req, res, next) => {

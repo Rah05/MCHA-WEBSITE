@@ -51,9 +51,17 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id INT,
   customer_email VARCHAR(255) NOT NULL,   -- copied at checkout so guest orders have a contact
   customer_name VARCHAR(200),
+  customer_phone VARCHAR(50),             -- contact + shipping details from checkout (SCRUM-86)
+  shipping_address VARCHAR(200),
+  shipping_address2 VARCHAR(100),         -- apartment, suite, etc.
+  shipping_city VARCHAR(100),
+  shipping_state VARCHAR(100),
+  shipping_zip VARCHAR(20),
+  shipping_country VARCHAR(100),
   order_type ENUM('retail', 'wholesale') NOT NULL DEFAULT 'retail',
   status ENUM('pending','paid','preparing','ready','fulfilled','cancelled','refunded') NOT NULL DEFAULT 'pending',
   subtotal DECIMAL(10,2) NOT NULL,
+  shipping_cost DECIMAL(10,2) NOT NULL DEFAULT 0,  -- total = subtotal + shipping_cost (SCRUM-86)
   total DECIMAL(10,2) NOT NULL,
   square_payment_id VARCHAR(100) UNIQUE,  -- set once Square confirms payment
   notes TEXT,
