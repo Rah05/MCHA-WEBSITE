@@ -1,7 +1,38 @@
 
 import Header from '../components/Header'
+import { weeklyEvents } from '../data/weeklyEvents'
 
 function Home() {
+  const today = new Date()
+
+  // Get today's pop-up
+  const todayEvent = weeklyEvents.find(
+    (item) => item.weekday === today.getDay()
+  )
+
+  // Get the next 3 upcoming pop-ups
+  const upcomingEvents = []
+
+  for (let i = 0; i < 14 && upcomingEvents.length < 3; i++) {
+    const date = new Date(today)
+    date.setDate(today.getDate() + i)
+
+    const event = weeklyEvents.find(
+      (item) => item.weekday === date.getDay()
+    )
+
+    if (event) {
+      upcomingEvents.push({
+        ...event,
+        date: date.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }).toUpperCase(),
+      })
+    }
+  }
+
   return (
     <>
       <Header />
@@ -19,35 +50,56 @@ function Home() {
         </div>
       </main>
 
+      {/* Today's Pop-Up Section */}
       <section className="today-banner">
         <div className="today-content">
           <p className="today-label">FIND YOUR DAILY RITUAL</p>
 
           <h2>WHERE WE ARE TODAY</h2>
 
-          <h3>Find our pop-up!</h3>
+          {todayEvent ? (
+            <>
+              <h3>Find our pop-up!</h3>
 
-          <p className="today-location">
-            Midtown Farmers Market
-          </p>
+              <p className="today-location">
+                {todayEvent.calendarName}
+              </p>
 
-          <p>
-            Sacramento, CA
-          </p>
+              <p>{todayEvent.area}</p>
 
-          <p>
-            Today's Hours: 9:00 AM – 1:00 PM
-          </p>
+              <p>
+                Today's Hours: {todayEvent.time}
+              </p>
 
-          <div className="today-buttons">
-            <a href="/schedule">VIEW SCHEDULE</a>
-            <a href="/schedule">GET DIRECTIONS</a>
-          </div>
+              <div className="today-buttons">
+                <a href="/schedule">VIEW SCHEDULE</a>
+              </div>
+            </>
+          ) : (
+            <>
+              <h3>No Pop-Ups Today</h3>
+
+              <p className="today-location">
+                Take a day to enjoy matcha at home.
+              </p>
+
+              <p>
+                Check our schedule for upcoming pop-ups!
+              </p>
+
+              <div className="today-buttons">
+                <a href="/schedule">VIEW SCHEDULE</a>
+              </div>
+            </>
+          )}
         </div>
       </section>
+
+      {/* Featured Products Section */}
       <section className="products-section">
         <h2>FEATURED PRODUCTS</h2>
         <p>Discover our matcha favorites.</p>
+
         <div className="products-grid">
           <div className="product-card">
             <div className="product-image">M.Blend</div>
@@ -80,113 +132,72 @@ function Home() {
       </section>
 
       {/* M.CHA Rewards Section */}
-            {/* =========================
-          M.CHA Rewards Section
-      ========================= */}
       <section className="rewards-section">
-
-        {/* Rewards section heading */}
         <p>MAKE EVERY CUP COUNT</p>
         <h2>M.CHA Rewards</h2>
 
-        {/* Short description of the rewards program */}
         <p>
           Enjoy your favorite matcha and earn rewards along the way.
         </p>
 
-        {/* Link to the rewards page */}
         <a href="/rewards">LEARN MORE</a>
-
       </section>
 
-            {/* =========================
-          Customer Reviews Section
-      ========================= */}
+      {/* Customer Reviews Section */}
       <section className="reviews-section">
-
-        {/* Section heading */}
         <p>WHAT PEOPLE SAY</p>
         <h2>Customer Reviews</h2>
 
-        {/* Review cards */}
         <div className="reviews-grid">
-
-          {/* Review 1 */}
           <div className="review-card">
             <p>"The matcha is so smooth and delicious!"</p>
             <h3>— Customer</h3>
           </div>
 
-          {/* Review 2 */}
           <div className="review-card">
             <p>"I love the balance of traditional and modern flavors."</p>
             <h3>— Customer</h3>
           </div>
 
-          {/* Review 3 */}
           <div className="review-card">
             <p>"My favorite matcha spot in Sacramento!"</p>
             <h3>— Customer</h3>
           </div>
-
         </div>
       </section>
 
-            {/* =========================
-          Upcoming Pop-Ups Section
-      ========================= */}
+      {/* Upcoming Pop-Ups Section */}
       <section className="popups-section">
-
-        {/* Section heading */}
         <p>COME FIND US</p>
         <h2>Upcoming Pop-Ups</h2>
 
-        {/* Pop-up event list */}
         <div className="popups-list">
-
-          {/* Pop-up event 1 */}
-          <div className="popup-card">
-            <p className="popup-date">OCT 10</p>
-            <h3>Midtown Farmers Market</h3>
-            <p>Sacramento, CA</p>
-          </div>
-
-          {/* Pop-up event 2 */}
-          <div className="popup-card">
-            <p className="popup-date">OCT 18</p>
-            <h3>Granite Bay Market</h3>
-            <p>Granite Bay, CA</p>
-          </div>
-
-          {/* Pop-up event 3 */}
-          <div className="popup-card">
-            <p className="popup-date">OCT 24</p>
-            <h3>Davis Community Market</h3>
-            <p>Davis, CA</p>
-          </div>
-
+          {upcomingEvents.map((event) => (
+            <div
+              className="popup-card"
+              key={`${event.id}-${event.date}`}
+            >
+              <p className="popup-date">{event.date}</p>
+              <h3>{event.calendarName}</h3>
+              <p>{event.area}</p>
+              <p>{event.time}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Link to the full schedule */}
         <a href="/schedule" className="popup-schedule-button">
           VIEW FULL SCHEDULE
         </a>
-
       </section>
 
-            {/* =========================
-          Footer Section
-      ========================= */}
+      {/* Footer Section */}
       <footer className="footer">
-
-        {/* Brand information */}
         <div className="footer-brand">
           <h2>M.CHA</h2>
           <p>Matcha, rooted in tradition.</p>
           <p>From Kyoto to Sacramento.</p>
         </div>
 
-        {/* Website navigation links */}
         <div className="footer-links">
           <a href="/shop">SHOP</a>
           <a href="/wholesale">WHOLESALE</a>
@@ -195,17 +206,14 @@ function Home() {
           <a href="/about">ABOUT</a>
         </div>
 
-        {/* Contact information */}
         <div className="footer-contact">
           <h3>CONTACT</h3>
           <a href="/contact">GET IN TOUCH</a>
         </div>
 
-        {/* Copyright information */}
         <div className="footer-bottom">
           <p>© 2026 M.CHA. All rights reserved.</p>
         </div>
-
       </footer>
     </>
   )

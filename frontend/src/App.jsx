@@ -8,6 +8,8 @@ import OrderHistory from './pages/OrderHistory'
 import OrderDetail from './pages/OrderDetail'
 import Wholesale from './pages/Wholesale'
 import WholesaleInquiry from './pages/WholesaleInquiry'
+import Schedule from './pages/Schedule'
+import Events from './pages/Events'
 import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
 import EventRequests from './pages/EventRequests'
@@ -56,6 +58,10 @@ function App() {
   if (path === '/admin/events') return <EventRequests />
 
   if (path === '/events/book') return <EventBooking />
+
+  if (path === '/schedule') return <Schedule />
+
+  if (path === '/events') return <Events />
 
   if (path === '/preview/location-banner') return <WhereAreWeToday />
 
