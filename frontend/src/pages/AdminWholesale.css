@@ -1,0 +1,388 @@
+/* Admin Wholesale page. The layout, sidebar, header, toolbar and tabs come from AdminOrders.css. */
+
+/* Registration.css styles every <button> on the site (52px tall, pill shape, top margin,
+   dark hover). Undo that for the buttons on this page only. */
+.aw-page .admin-orders-toolbar button,
+.aw-page .admin-orders-tabs button,
+.aw-page .aw-row,
+.aw-page .aw-status-row button,
+.aw-page .aw-approve,
+.aw-page .aw-decline {
+  height: auto;
+  margin-top: 0;
+}
+
+.aw-page .admin-orders-tabs button {
+  border-radius: 0;
+}
+
+.aw-page .admin-orders-tabs button:hover {
+  background: transparent;
+}
+
+.aw-page .admin-orders-toolbar {
+  align-items: stretch;
+}
+
+/* Summary cards */
+.aw-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.aw-stat {
+  padding: 18px 20px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+}
+
+.aw-stat span {
+  display: block;
+  color: #7b857d;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.aw-stat strong {
+  display: block;
+  margin-top: 8px;
+  color: #203b30;
+  font-family: Georgia, serif;
+  font-size: 30px;
+  font-weight: normal;
+}
+
+/* Toolbar select (the toolbar input and button are styled in AdminOrders.css) */
+.aw-select {
+  padding: 12px 15px;
+  border: 1px solid #dedfd5;
+  border-radius: 6px;
+  background: #fff;
+  color: #26372e;
+  font-size: 13px;
+}
+
+.admin-orders-toolbar button:disabled,
+.save-order-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Inquiry list */
+.aw-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aw-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 10px;
+  border: none;
+  border-bottom: 1px solid var(--admin-border);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aw-row:hover {
+  background: #f1efe4;
+}
+
+.aw-row.selected {
+  background: #e8ece2;
+}
+
+.aw-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #d9c9a8;
+  color: #183c30;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.aw-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.aw-row-info strong,
+.aw-row-info span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aw-row-info strong {
+  color: #203b30;
+  font-size: 14px;
+}
+
+.aw-row-info span {
+  margin-top: 4px;
+  color: #7b857d;
+  font-size: 12px;
+}
+
+.aw-row-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.aw-date {
+  color: #9aa39b;
+  font-size: 11px;
+}
+
+/* Status pills */
+.aw-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.aw-pill-new,
+.aw-pill-pending {
+  background: #f3e7c8;
+  color: #7a5a14;
+}
+
+.aw-pill-contacted {
+  background: #dce8f1;
+  color: #25506e;
+}
+
+.aw-pill-closed,
+.aw-pill-declined {
+  background: #e9e9df;
+  color: #647166;
+}
+
+.aw-pill-approved {
+  background: #dbe9dc;
+  color: #2a5a35;
+}
+
+/* Detail panel */
+.aw-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin: 0 0 20px;
+}
+
+.aw-fields dt {
+  color: #7b857d;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.aw-fields dd {
+  margin: 4px 0 0;
+  color: #26372e;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.aw-fields a,
+.aw-reply {
+  color: #244b3a;
+}
+
+.aw-message {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: #f4f2e9;
+}
+
+.aw-message h3 {
+  margin: 0 0 8px;
+  color: #7b857d;
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.aw-message p {
+  margin: 0;
+  color: #26372e;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.aw-status-edit label {
+  display: block;
+  margin-bottom: 8px;
+  color: #7b857d;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.aw-status-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+/* AdminOrders.css makes detail-panel selects and the save button full width with margins. */
+.aw-page .aw-status-row .aw-select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.aw-page .aw-status-row .save-order-button {
+  flex-shrink: 0;
+  width: auto;
+}
+
+.aw-save-message {
+  margin: 10px 0 0;
+  color: #2a5a35;
+  font-size: 12px;
+}
+
+.aw-reply {
+  display: inline-block;
+  margin-top: 18px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* Messages */
+.aw-empty {
+  margin: 0;
+  color: #7b857d;
+  font-size: 13px;
+}
+
+.aw-error {
+  margin: 0;
+  padding: 12px 14px;
+  background: #f6e1dc;
+  color: #8a2f1d;
+  font-size: 13px;
+}
+
+.aw-notice {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  background: #f3e7c8;
+  color: #6b4f12;
+  font-size: 12px;
+}
+
+/* Accounts table */
+.aw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.aw-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--admin-border);
+  color: #7b857d;
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.aw-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--admin-border);
+  color: #26372e;
+  vertical-align: middle;
+}
+
+.aw-subtext {
+  display: block;
+  margin-top: 3px;
+  color: #7b857d;
+  font-size: 11px;
+}
+
+.aw-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.aw-approve,
+.aw-decline {
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.aw-approve {
+  border: none;
+  background: #244b3a;
+  color: #fff;
+}
+
+.aw-approve:hover {
+  background: #35634d;
+}
+
+.aw-decline {
+  margin-left: 8px;
+  border: 1px solid #dedfd5;
+  background: #fff;
+  color: #4d5a51;
+}
+
+.aw-decline:hover {
+  background: #f1efe4;
+}
+
+/* Smaller screens */
+@media (max-width: 1100px) {
+  .aw-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .aw-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .aw-status-row {
+    flex-direction: column;
+  }
+
+  .aw-row-meta .aw-date {
+    display: none;
+  }
+}

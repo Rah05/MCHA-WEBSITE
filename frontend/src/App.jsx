@@ -10,10 +10,13 @@ import Wholesale from './pages/Wholesale'
 import WholesaleInquiry from './pages/WholesaleInquiry'
 import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
+import AdminWholesale from './pages/AdminWholesale'
 import EventRequests from './pages/EventRequests'
 import EventBooking from './pages/EventBooking'
 import WhereAreWeToday from './components/WhereAreWeToday'
 import Shop from './pages/ShopPage'
+import Rewards from './pages/Rewards'
+import Profile from './pages/Profile'
 import { getSessionToken } from './api/auth'
 
 function App() {
@@ -23,6 +26,7 @@ function App() {
   const isAdminPage =
     path === '/admin/products' ||
     path === '/admin/orders' ||
+    path === '/admin/wholesale' ||
     path === '/admin/events'
 
   // Protect admin pages.
@@ -53,6 +57,7 @@ function App() {
 
   if (path === '/admin/products') return <AdminProducts />
   if (path === '/admin/orders') return <AdminOrders />
+  if (path === '/admin/wholesale') return <AdminWholesale />
   if (path === '/admin/events') return <EventRequests />
 
   if (path === '/events/book') return <EventBooking />
@@ -63,6 +68,9 @@ function App() {
 
   if (path === '/wholesale') return <Wholesale />
   if (path === '/wholesale/inquiry') return <WholesaleInquiry />
+
+  if (path === '/rewards') return <Rewards />
+  if (path === '/profile') return <Profile />
   
   return <Home />
 }

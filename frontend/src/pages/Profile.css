@@ -1,0 +1,235 @@
+/* Profile page. Colors come from styles/tokens.css, so a theme change there updates this page. */
+
+/* Registration.css styles every <button> on the site (52px tall, bold, top margin, dark hover).
+   Undo that here so button-Buttons match link-Buttons. */
+.profile button {
+  height: auto;
+  margin-top: 0;
+  font-weight: normal;
+  letter-spacing: normal;
+}
+
+.profile {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-3);
+  color: var(--color-text);
+}
+
+.profile-eyebrow {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  letter-spacing: 0.15em;
+}
+
+.profile-error {
+  padding: var(--space-3);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+/* Banner */
+.profile-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background-color: var(--color-green-900);
+  color: var(--color-cream);
+}
+
+.profile-banner h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 500;
+}
+
+.profile-banner p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background-color: var(--color-cream);
+  color: var(--color-green-900);
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.profile-role {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--color-cream);
+  border-radius: 999px;
+}
+
+.profile-code {
+  padding: 0.15rem 0;
+  font-family: ui-monospace, monospace;
+  opacity: 0.85;
+}
+
+/* Two-column area */
+.profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* Account details */
+.profile-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.profile-fields dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.profile-fields dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-notice {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-green-500);
+  background-color: var(--color-cream);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.profile-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Registration.css also styles every <label> (bold) and <input> (48px, rounded). Undo that here. */
+.profile-form label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: normal;
+}
+
+.profile-form input:not([type='checkbox']) {
+  height: auto;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background-color: #ffffff;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.profile-form input:focus-visible {
+  outline: 2px solid var(--color-green-500);
+  outline-offset: 1px;
+}
+
+.profile-form input:disabled {
+  background-color: var(--color-cream);
+  color: var(--color-text-muted);
+}
+
+.profile-hint {
+  font-size: 0.75rem;
+}
+
+.profile-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Quick links */
+.profile-links {
+  display: grid;
+}
+
+.profile-link {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.profile-link:last-child {
+  border-bottom: none;
+}
+
+.profile-link span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.profile-link:hover strong {
+  text-decoration: underline;
+}
+
+/* Security */
+.profile-security__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.profile-security__row:last-child {
+  border-bottom: none;
+}
+
+.profile-security__row p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Smaller screens */
+@media (max-width: 800px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .profile-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .profile-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-security__row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
