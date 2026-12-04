@@ -125,3 +125,28 @@ CREATE TABLE IF NOT EXISTS wholesale_inquiries (
   CONSTRAINT fk_wholesale_inquiries_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_wholesale_inquiries_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Add to schema.sql. Needs `users` (id) and a `popups` table (id, name, event_date, staff_needed).
+-- If users.id is not a plain INT, change user_id below to match or the foreign keys will fail.
+CREATE TABLE IF NOT EXISTS shifts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  shift_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  type ENUM('Stand','Pop-up','Prep','Event') NOT NULL DEFAULT 'Stand',
+  popup_id INT NULL,
+  published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_shift_date (shift_date)
+);
+
+CREATE TABLE IF NOT EXISTS time_entries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  shift_id INT NULL,
+  clock_in DATETIME NOT NULL,
+  clock_out DATETIME NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_open (user_id, clock_out)
+);
