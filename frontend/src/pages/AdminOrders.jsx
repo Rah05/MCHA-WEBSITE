@@ -601,7 +601,7 @@ function AdminOrders() {
             Orders & Inquiries
           </a>
 
-          <a href="#schedules" onClick={closeMenu}>Employee Schedules</a>
+          <a href="/admin/schedules" onClick={closeMenu}>Employee Schedules</a>
           <a href="#visitors" onClick={closeMenu}>Visitor Records</a>
         </nav>
 
