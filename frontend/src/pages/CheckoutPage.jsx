@@ -1,11 +1,11 @@
+
 import { useState } from "react";
-import { getCart, getSubtotal } from "../utils/cart";
+import { getCart } from "../utils/cart";
+import { useCartQuote } from "../utils/useCartQuote";
 import "./CheckoutPage.css";
 
-export default function CheckoutPage() {
-const [cart] = useState(getCart);
-
-const [details, setDetails] = useState({
+function getInitialDetails() {
+const defaults = {
 firstName: "",
 lastName: "",
 email: "",
@@ -16,11 +16,36 @@ city: "",
 state: "",
 zip: "",
 country: "United States"
-});
+};
 
-const subtotal = getSubtotal(cart);
-const shipping = cart.length ? 5 : 0;
-const total = subtotal + shipping;
+try {
+const saved = JSON.parse(
+sessionStorage.getItem("mcha_checkout") || "null"
+);
+
+return {
+...defaults,
+...(saved || {})
+};
+} catch {
+return defaults;
+}
+}
+
+export default function CheckoutPage() {
+const [cart] = useState(getCart);
+const [details, setDetails] = useState(getInitialDetails);
+
+const {
+quote,
+loading,
+error,
+ready,
+subtotal,
+shipping,
+total,
+refresh
+} = useCartQuote(cart);
 
 function handleChange(e) {
 const { name, value } = e.target;
@@ -34,7 +59,9 @@ setDetails(previous => ({
 function handleSubmit(e) {
 e.preventDefault();
 
-if (!cart.length) return;
+if (!ready) {
+return;
+}
 
 sessionStorage.setItem(
 "mcha_checkout",
@@ -44,10 +71,16 @@ JSON.stringify(details)
 window.location.href = "/payment";
 }
 
-function field(label, name, type = "text", required = true) {
+function field(
+label,
+name,
+type = "text",
+required = true
+) {
 return (
 <label>
 {label}
+
 <input
 name={name}
 type={type}
@@ -61,7 +94,6 @@ required={required}
 
 return (
 <main className="mcha-checkout">
-
 <header className="checkout-header">
 <a href="/">M.CHA MATCHA</a>
 <a href="/cart">Back to Cart</a>
@@ -83,7 +115,6 @@ return (
 </section>
 ) : (
 <div className="checkout-layout">
-
 <form
 className="checkout-panel"
 onSubmit={handleSubmit}
@@ -91,7 +122,7 @@ onSubmit={handleSubmit}
 <h2>Contact Information</h2>
 
 {field("Email Address", "email", "email")}
-{field("Phone Number", "phone", "tel")}
+{field("Phone Number", "phone", "tel", false)}
 
 <h2>Shipping Address</h2>
 
@@ -119,6 +150,7 @@ false
 
 <label>
 Country
+
 <select
 name="country"
 value={details.country}
@@ -129,29 +161,56 @@ onChange={handleChange}
 </label>
 </div>
 
+{error && (
+<div role="alert">
+<p>{error}</p>
+<a href="/cart">Review Cart</a>
+</div>
+)}
+
 <button
 type="submit"
 className="checkout-button"
+disabled={!ready}
 >
-Continue to Payment
+{loading
+? "Verifying Cart..."
+: "Continue to Payment"}
 </button>
-
 </form>
 
 <aside className="checkout-panel checkout-summary">
 <h2>Order Summary</h2>
 
-{cart.map(item => (
+{loading && (
+<p role="status">
+Verifying prices and availability...
+</p>
+)}
+
+{error && (
+<div role="alert">
+<p>{error}</p>
+
+<button type="button" onClick={refresh}>
+Check Again
+</button>
+</div>
+)}
+
+{quote?.items?.map(item => (
 <div
 className="checkout-row"
-key={item.id}
+key={item.productId}
 >
 <span>
-{item.name} × {item.quantity}
+{item.name || "Product"} × {item.quantity}
 </span>
 
 <span>
-${(item.price * item.quantity).toFixed(2)}
+{item.available
+? `$${Number(item.lineTotal).toFixed(2)}`
+: "Unavailable"}
 </span>
 </div>
 ))}
@@ -160,31 +219,36 @@ ${(item.price * item.quantity).toFixed(2)}
 
 <div className="checkout-row">
 <span>Subtotal</span>
-<span>${subtotal.toFixed(2)}</span>
+<span>
+{ready ? `$${subtotal.toFixed(2)}` : "—"}
+</span>
 </div>
 
 <div className="checkout-row">
-<span>Estimated Shipping</span>
-<span>${shipping.toFixed(2)}</span>
+<span>Shipping</span>
+<span>
+{ready ? `$${shipping.toFixed(2)}` : "—"}
+</span>
 </div>
 
 <hr />
 
 <div className="checkout-row">
-<strong>Estimated Total</strong>
-<strong>${total.toFixed(2)}</strong>
+<strong>Total</strong>
+<strong>
+{ready ? `$${total.toFixed(2)}` : "—"}
+</strong>
 </div>
 
 <small>
-Taxes and final charges will be
-confirmed by the checkout service.
+Order totals are provided by the
+checkout service.
 </small>
-
 </aside>
-
 </div>
 )}
-
 </main>
 );
 }
+
+

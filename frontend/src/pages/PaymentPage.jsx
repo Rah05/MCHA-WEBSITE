@@ -1,5 +1,8 @@
-import { useState } from "react";
-import { getCart, getSubtotal } from "../utils/cart";
+
+import { useRef, useState } from "react";
+import { getCart, clearCart } from "../utils/cart";
+import { placeOrder } from "../api/checkout";
+import { useCartQuote } from "../utils/useCartQuote";
 import "./CheckoutPage.css";
 import "./PaymentPage.css";
 
@@ -19,13 +22,30 @@ const [details] = useState(getCheckoutDetails);
 const [method, setMethod] = useState("card");
 const [accepted, setAccepted] = useState(false);
 const [error, setError] = useState("");
+const [submitting, setSubmitting] = useState(false);
+const [order, setOrder] = useState(null);
+const [uncertain, setUncertain] = useState(false);
 
-const subtotal = getSubtotal(cart);
-const shipping = cart.length ? 5 : 0;
-const total = subtotal + shipping;
+const submissionLock = useRef(false);
 
-function handlePayment(e) {
+const {
+quote,
+loading,
+error: quoteError,
+ready,
+subtotal,
+shipping,
+total,
+refresh
+} = useCartQuote(cart);
+
+async function handlePayment(e) {
 e.preventDefault();
+
+if (submissionLock.current || order || uncertain) {
+return;
+}
+
 setError("");
 
 if (!cart.length) {
@@ -33,8 +53,22 @@ setError("Your shopping cart is empty.");
 return;
 }
 
-if (!details?.email || !details?.address) {
+if (
+!details?.firstName ||
+!details?.lastName ||
+!details?.email ||
+!details?.address ||
+!details?.city ||
+!details?.state ||
+!details?.zip ||
+!details?.country
+) {
 setError("Please complete your shipping information.");
+return;
+}
+
+if (!ready) {
+setError("Please verify your cart before continuing.");
 return;
 }
 
@@ -43,18 +77,118 @@ setError("Please confirm your order details.");
 return;
 }
 
-// TODO: Connect the approved payment provider
-// and backend checkout API when available.
+submissionLock.current = true;
+setSubmitting(true);
+
+try {
+const createdOrder = await placeOrder(cart, details);
+
+if (!createdOrder?.orderNumber) {
+throw new Error(
+"The server did not return an order confirmation."
+);
+}
+
+setOrder(createdOrder);
+
+try {
+clearCart();
+sessionStorage.removeItem("mcha_checkout");
+} catch {
+// The order already exists even if local cleanup fails.
+}
+} catch (err) {
+if (err.status === 409) {
+setError(
+err.message ||
+"Product availability changed. Please review your cart."
+);
+
+setAccepted(false);
+refresh();
+} else if (
+err.status >= 400 &&
+err.status < 500
+) {
+setError(
+err.message || "Unable to create your order."
+);
+} else {
+setUncertain(true);
 
 setError(
-"Payment processing is not connected yet. " +
-"No payment has been collected."
+"Order creation could not be confirmed. " +
+"Please check with the store before submitting again."
+);
+}
+} finally {
+submissionLock.current = false;
+setSubmitting(false);
+}
+}
+
+if (order) {
+return (
+<main className="mcha-checkout">
+<header className="checkout-header">
+<a href="/">M.CHA MATCHA</a>
+<a href="/shop">Continue Shopping</a>
+</header>
+
+<section className="checkout-panel">
+<h1>Order Created</h1>
+
+<p>
+Your order has been successfully created.
+</p>
+
+<div className="checkout-row">
+<span>Order Number</span>
+<strong>{order.orderNumber}</strong>
+</div>
+
+<div className="checkout-row">
+<span>Order Status</span>
+<strong>{order.status || "pending"}</strong>
+</div>
+
+<div className="checkout-row">
+<span>Subtotal</span>
+<span>
+${Number(order.subtotal || 0).toFixed(2)}
+</span>
+</div>
+
+<div className="checkout-row">
+<span>Shipping</span>
+<span>
+${Number(order.shipping || 0).toFixed(2)}
+</span>
+</div>
+
+<hr />
+
+<div className="checkout-row">
+<strong>Total</strong>
+<strong>
+${Number(order.total || 0).toFixed(2)}
+</strong>
+</div>
+
+<div className="payment-notice">
+Payment is pending. No payment has been
+collected. Secure card processing will be
+available after payment integration is complete.
+</div>
+
+<a href="/shop">Continue Shopping</a>
+</section>
+</main>
 );
 }
 
 return (
 <main className="mcha-checkout">
-
 <header className="checkout-header">
 <a href="/">M.CHA MATCHA</a>
 <a href="/checkout">Back to Shipping</a>
@@ -72,9 +206,10 @@ return (
 {!cart.length || !details ? (
 <section className="checkout-panel">
 <h2>Checkout information required</h2>
+
 <p>
-Add products and complete your
-shipping details before continuing.
+Add products and complete your shipping
+details before continuing.
 </p>
 
 <a href={cart.length ? "/checkout" : "/shop"}>
@@ -83,7 +218,6 @@ Continue
 </section>
 ) : (
 <div className="checkout-layout">
-
 <form
 className="checkout-panel"
 onSubmit={handlePayment}
@@ -109,7 +243,9 @@ onSubmit={handlePayment}
 
 <p>{details.country}</p>
 
-<a href="/checkout">Edit Shipping Details</a>
+<a href="/checkout">
+Edit Shipping Details
+</a>
 </div>
 
 <h2>Payment Method</h2>
@@ -121,6 +257,7 @@ name="paymentMethod"
 value="card"
 checked={method === "card"}
 onChange={e => setMethod(e.target.value)}
+disabled={submitting}
 />
 
 <span>Credit or Debit Card</span>
@@ -133,62 +270,96 @@ onChange={e => setMethod(e.target.value)}
 </div>
 
 <div className="payment-notice">
-Card entry will be provided through
-the secure payment provider once
-integration is complete.
-No card details are collected on
-this preview.
+Secure card processing is not connected yet.
+You can create a pending order, but no
+payment will be collected.
 </div>
 
 <label className="payment-confirm">
 <input
 type="checkbox"
 checked={accepted}
-onChange={e => setAccepted(e.target.checked)}
+disabled={submitting}
+onChange={e =>
+setAccepted(e.target.checked)
+}
 />
 
 <span>
-I have reviewed my order and
-shipping information.
+I have reviewed my order and shipping
+information and understand that payment
+will remain pending.
 </span>
 </label>
 
-{error && (
-<div
-className="payment-error"
-role="alert"
->
-{error}
+{(error || quoteError) && (
+<div className="payment-error" role="alert">
+{error || quoteError}
 </div>
 )}
 
 <button
 type="submit"
 className="checkout-button"
+disabled={
+!ready ||
+!accepted ||
+submitting ||
+uncertain
+}
 >
-Continue to Secure Payment
+{submitting
+? "Creating Order..."
+: loading
+? "Verifying Cart..."
+: "Place Order — Payment Pending"}
 </button>
 
 <p className="payment-secure">
-Payment integration pending
+Secure payment integration pending
 </p>
-
 </form>
 
 <aside className="checkout-panel checkout-summary">
 <h2>Order Summary</h2>
 
-{cart.map(item => (
+{loading && (
+<p role="status">
+Verifying prices and availability...
+</p>
+)}
+
+{quoteError && (
+<div role="alert">
+<p>{quoteError}</p>
+
+<button
+type="button"
+disabled={submitting}
+onClick={refresh}
+>
+Check Again
+</button>
+
+<p>
+<a href="/cart">Review Cart</a>
+</p>
+</div>
+)}
+
+{quote?.items?.map(item => (
 <div
 className="checkout-row"
-key={item.id}
+key={item.productId}
 >
 <span>
-{item.name} × {item.quantity}
+{item.name || "Product"} × {item.quantity}
 </span>
 
 <span>
-${(item.price * item.quantity).toFixed(2)}
+{item.available
+? `$${Number(item.lineTotal).toFixed(2)}`
+: "Unavailable"}
 </span>
 </div>
 ))}
@@ -197,26 +368,30 @@ ${(item.price * item.quantity).toFixed(2)}
 
 <div className="checkout-row">
 <span>Subtotal</span>
-<span>${subtotal.toFixed(2)}</span>
+<span>
+{ready ? `$${subtotal.toFixed(2)}` : "—"}
+</span>
 </div>
 
 <div className="checkout-row">
-<span>Estimated Shipping</span>
-<span>${shipping.toFixed(2)}</span>
+<span>Shipping</span>
+<span>
+{ready ? `$${shipping.toFixed(2)}` : "—"}
+</span>
 </div>
 
 <hr />
 
 <div className="checkout-row">
-<strong>Estimated Total</strong>
-<strong>${total.toFixed(2)}</strong>
+<strong>Total</strong>
+<strong>
+{ready ? `$${total.toFixed(2)}` : "—"}
+</strong>
 </div>
-
 </aside>
-
 </div>
 )}
-
 </main>
 );
 }
+
