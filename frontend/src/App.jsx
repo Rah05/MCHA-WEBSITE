@@ -1,4 +1,3 @@
-
 import Home from './pages/Home'
 import Registration from './pages/Registration'
 import Login from './pages/Login'
@@ -12,21 +11,24 @@ import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
 import EventRequests from './pages/EventRequests'
 import EventBooking from './pages/EventBooking'
-import WhereAreWeToday from './components/WhereAreWeToday'
 import Shop from './pages/ShopPage'
+import EmployeeSchedules from './schedules/EmployeeSchedules'
+import MySchedule from './schedules/MySchedule'
 import { getSessionToken } from './api/auth'
 
 function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
 
-  // Identify admin-only pages.
+  // Identify pages that need a signed-in admin or staff member.
   const isAdminPage =
     path === '/admin/products' ||
     path === '/admin/orders' ||
-    path === '/admin/events'
+    path === '/admin/events' ||
+    path === '/admin/schedules'
+  const isStaffPage = path === '/staff/schedule'
 
-  // Protect admin pages.
-  if (isAdminPage) {
+  // Protect admin and staff pages.
+  if (isAdminPage || isStaffPage) {
     const token = getSessionToken()
     const user = JSON.parse(localStorage.getItem('user') || 'null')
 
@@ -36,8 +38,9 @@ function App() {
       return null
     }
 
-    // Only admins and staff can access admin pages.
-    if (!user || !['admin', 'staff'].includes(user.role)) {
+    // Employee Schedules is admin only. Everything else here is for admins and staff.
+    const allowed = path === '/admin/schedules' ? ['admin'] : ['admin', 'staff']
+    if (!user || !allowed.includes(user.role)) {
       window.location.replace('/')
       return null
     }
@@ -54,16 +57,16 @@ function App() {
   if (path === '/admin/products') return <AdminProducts />
   if (path === '/admin/orders') return <AdminOrders />
   if (path === '/admin/events') return <EventRequests />
+  if (path === '/admin/schedules') return <EmployeeSchedules />
+  if (path === '/staff/schedule') return <MySchedule />
 
   if (path === '/events/book') return <EventBooking />
-
-  if (path === '/preview/location-banner') return <WhereAreWeToday />
 
   if (path === '/shop' || path === '/preview/shop') return <Shop />
 
   if (path === '/wholesale') return <Wholesale />
   if (path === '/wholesale/inquiry') return <WholesaleInquiry />
-  
+
   return <Home />
 }
 
