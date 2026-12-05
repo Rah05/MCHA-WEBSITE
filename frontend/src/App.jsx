@@ -1,4 +1,3 @@
-
 import Home from './pages/Home'
 import Registration from './pages/Registration'
 import Login from './pages/Login'
@@ -8,6 +7,9 @@ import OrderHistory from './pages/OrderHistory'
 import OrderDetail from './pages/OrderDetail'
 import Wholesale from './pages/Wholesale'
 import WholesaleInquiry from './pages/WholesaleInquiry'
+import AdminWholesale from './pages/AdminWholesale'
+import Rewards from './pages/Rewards'
+import Profile from './pages/Profile'
 import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
 import EventRequests from './pages/EventRequests'
@@ -27,6 +29,7 @@ const path = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPage =
 path === '/admin/products' ||
 path === '/admin/orders' ||
+path === '/admin/wholesale' ||
 path === '/admin/events'
 
 // Protect admin pages.
@@ -58,6 +61,7 @@ if (path.startsWith('/orders/')) return <OrderDetail />
 if (path === '/admin/products') return <AdminProducts />
 if (path === '/admin/orders') return <AdminOrders />
 if (path === '/admin/events') return <EventRequests />
+if (path === '/admin/wholesale') return <AdminWholesale />
 
 if (path === '/events/book') return <EventBooking />
 
@@ -67,6 +71,10 @@ if (path === '/shop' || path === '/preview/shop') return <Shop />
 
 if (path === '/wholesale') return <Wholesale />
 if (path === '/wholesale/inquiry') return <WholesaleInquiry />
+
+// Customer account pages.
+if (path === '/rewards') return <Rewards />
+if (path === '/profile') return <Profile />
 
 // Shopping cart and checkout routes.
 if (path === '/cart') return <CartPage />
