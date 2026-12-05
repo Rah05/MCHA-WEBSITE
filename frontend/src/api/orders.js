@@ -1,4 +1,3 @@
-
 // Calls the order history route. Login token is saved in localStorage under 'token'.
 
 // Get the login token
