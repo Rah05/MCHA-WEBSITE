@@ -11,6 +11,7 @@ import AdminProducts from './pages/AdminProducts'
 import AdminOrders from './pages/AdminOrders'
 import EventRequests from './pages/EventRequests'
 import EventBooking from './pages/EventBooking'
+import WhereAreWeToday from './components/WhereAreWeToday'
 import Shop from './pages/ShopPage'
 import EmployeeSchedules from './schedules/EmployeeSchedules'
 import MySchedule from './schedules/MySchedule'
@@ -61,6 +62,8 @@ function App() {
   if (path === '/staff/schedule') return <MySchedule />
 
   if (path === '/events/book') return <EventBooking />
+
+  if (path === '/preview/location-banner') return <WhereAreWeToday />
 
   if (path === '/shop' || path === '/preview/shop') return <Shop />
 
