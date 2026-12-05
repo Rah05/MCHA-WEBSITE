@@ -16,55 +16,64 @@ import WhereAreWeToday from './components/WhereAreWeToday'
 import Shop from './pages/ShopPage'
 import { getSessionToken } from './api/auth'
 
+import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
+import PaymentPage from './pages/PaymentPage'
+
 function App() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+const path = window.location.pathname.replace(/\/+$/, '') || '/'
 
-  // Identify admin-only pages.
-  const isAdminPage =
-    path === '/admin/products' ||
-    path === '/admin/orders' ||
-    path === '/admin/events'
+// Identify admin-only pages.
+const isAdminPage =
+path === '/admin/products' ||
+path === '/admin/orders' ||
+path === '/admin/events'
 
-  // Protect admin pages.
-  if (isAdminPage) {
-    const token = getSessionToken()
-    const user = JSON.parse(localStorage.getItem('user') || 'null')
+// Protect admin pages.
+if (isAdminPage) {
+const token = getSessionToken()
+const user = JSON.parse(localStorage.getItem('user') || 'null')
 
-    // Redirect signed-out users to login.
-    if (!token) {
-      window.location.replace('/login')
-      return null
-    }
+// Redirect signed-out users to login.
+if (!token) {
+window.location.replace('/login')
+return null
+}
 
-    // Only admins and staff can access admin pages.
-    if (!user || !['admin', 'staff'].includes(user.role)) {
-      window.location.replace('/')
-      return null
-    }
-  }
+// Only admins and staff can access admin pages.
+if (!user || !['admin', 'staff'].includes(user.role)) {
+window.location.replace('/')
+return null
+}
+}
 
-  if (path === '/register') return <Registration />
-  if (path === '/login') return <Login />
-  if (path === '/forgot-password') return <ForgotPassword />
-  if (path === '/reset-password') return <ResetPassword />
+if (path === '/register') return <Registration />
+if (path === '/login') return <Login />
+if (path === '/forgot-password') return <ForgotPassword />
+if (path === '/reset-password') return <ResetPassword />
 
-  if (path === '/orders') return <OrderHistory />
-  if (path.startsWith('/orders/')) return <OrderDetail />
+if (path === '/orders') return <OrderHistory />
+if (path.startsWith('/orders/')) return <OrderDetail />
 
-  if (path === '/admin/products') return <AdminProducts />
-  if (path === '/admin/orders') return <AdminOrders />
-  if (path === '/admin/events') return <EventRequests />
+if (path === '/admin/products') return <AdminProducts />
+if (path === '/admin/orders') return <AdminOrders />
+if (path === '/admin/events') return <EventRequests />
 
-  if (path === '/events/book') return <EventBooking />
+if (path === '/events/book') return <EventBooking />
 
-  if (path === '/preview/location-banner') return <WhereAreWeToday />
+if (path === '/preview/location-banner') return <WhereAreWeToday />
 
-  if (path === '/shop' || path === '/preview/shop') return <Shop />
+if (path === '/shop' || path === '/preview/shop') return <Shop />
 
-  if (path === '/wholesale') return <Wholesale />
-  if (path === '/wholesale/inquiry') return <WholesaleInquiry />
-  
-  return <Home />
+if (path === '/wholesale') return <Wholesale />
+if (path === '/wholesale/inquiry') return <WholesaleInquiry />
+
+// Shopping cart and checkout routes.
+if (path === '/cart') return <CartPage />
+if (path === '/checkout') return <CheckoutPage />
+if (path === '/payment') return <PaymentPage />
+
+return <Home />
 }
 
 export default App
