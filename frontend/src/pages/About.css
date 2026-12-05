@@ -1,0 +1,41 @@
+/* About page. Shared layout in styles/sections.css */
+
+.about-banner {
+  background-color: var(--color-cream);
+  padding: 0 2rem 5rem;
+}
+.about-banner .media-frame { max-width: 1100px; margin: 0 auto; }
+
+.about-textonly { max-width: 720px; text-align: center; }
+.about-textonly .prose p { margin-left: auto; margin-right: auto; }
+.about-action { margin-top: 2rem; }
+
+.location-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  max-width: 800px;
+  margin: 2.5rem auto 0;
+}
+.location-card {
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--color-green-500);
+  font-style: normal;
+}
+.location-card h3 { margin: 0 0 1rem; font-size: 1.25rem; font-weight: 500; }
+.location-card p { margin: 0 0 0.35rem; line-height: 1.6; }
+.location-card a {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: var(--color-cream);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.location-card a:hover { color: var(--color-green-300); }
+
+@media (max-width: 768px) {
+  .about-banner { padding: 0 1.25rem 3.5rem; }
+  .about-banner .media-frame { aspect-ratio: 4 / 3 !important; }
+  .location-grid { grid-template-columns: 1fr; }
+}
