@@ -32,6 +32,7 @@ function Login() {
 
       // Order history page reads the token from this same key.
       localStorage.setItem('token', data.token)
+      localStorage.setItem('user', JSON.stringify(data.user))
       window.location.href = '/'
     } catch (error) {
       if (error.status) {

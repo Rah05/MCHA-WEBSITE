@@ -79,6 +79,7 @@ export function msUntilSessionExpires() {
 
 export function clearSession() {
   localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem('user')
 }
 
 // The "Log out" button: signs out of this browser only, then goes to the homepage.

@@ -74,6 +74,7 @@ Open `backend/.env` and fill in your values:
 | `DATABASE_URL` | Your MySQL connection string, e.g. `mysql://root:yourpassword@localhost:3306/mcha` |
 | `DATABASE_SSL` | `false` for a local database, `true` for most hosted databases |
 | `JWT_SECRET` | Any long random string. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `WHOLESALE_INBOX` | Optional. The email address new wholesale inquiries are sent to. Locally, set it to any address to see the email printed in the backend terminal. |
 
 **Never commit `.env`.** It's ignored by git; only `.env.example` belongs in the repo. If you add a new variable, add it to `.env.example` with a placeholder value.
 
@@ -145,11 +146,14 @@ A passing run ends with `# fail 0`. To run a single file: `node --test tests/log
 | `tests/https.test.js` | HTTPS redirect and security headers (no database needed) | SCRUM-53, SCRUM-56 |
 | `tests/orders.test.js` | Order history API | SCRUM-82, SCRUM-83 |
 | `tests/schema.test.js` | Database rules for products and orders | SCRUM-120 |
+| `tests/adminProducts.test.js` | Admin add and edit product API: admin only, required fields, invalid input rejected | SCRUM-63, SCRUM-64 |
+| `tests/products.test.js` | Shop products API and hidden wholesale pricing: guests and customers never get `wholesalePrice`; wholesale, staff, and admin do; hidden products stay hidden; approving or removing a wholesale account applies immediately | SCRUM-89, SCRUM-92 |
+| `tests/wholesaleInquiries.test.js` | Wholesale inquiry form: accepts exactly what the wholesale page's form sends, saved and emailed to the owner, invalid forms rejected, still saved if the email fails, only admin/staff can list and update inquiries | SCRUM-90, SCRUM-91, SCRUM-92 |
 
 Good to know:
 
 - The tests use the database in `backend/.env`. Each file creates its own test users (emails ending in `example.com`) and deletes them afterwards, so your own data is left alone. **Never run the tests against the production database.**
-- No email is sent. The reset tests read the link from the console, the same way you would locally.
+- No email is sent. The reset and wholesale inquiry tests read the email from the console, the same way you would locally.
 - If `JWT_SECRET` isn't set, the tests use a throwaway one.
 - If login tests fail with a 500 error after a pull, run `npm run db:setup`. A new column was probably added.
 
@@ -186,17 +190,18 @@ git merge develop
 
 ## Roles and permissions
 
-There are four kinds of visitor: **guest** (not signed in), **customer**, **staff**, and **admin**. Roles live in the `roles` table, and each user has one.
+There are five kinds of visitor: **guest** (not signed in), **customer**, **wholesale** (a business an admin has approved to see wholesale prices), **staff**, and **admin**. Roles live in the `roles` table, and each user has one.
 
 ### Protecting a backend route
 
 Use the middleware in `backend/middleware/auth.js`:
 
 ```js
-const { ROLES, requireAuth, optionalAuth, requireRole, requireSelfOrRole } = require('../middleware/auth');
+const { ROLES, requireAuth, optionalAuth, identifyUser, requireRole, requireSelfOrRole } = require('../middleware/auth');
 
 router.get('/products', listProducts);                                                   // anyone, including guests
 router.get('/menu', optionalAuth, showMenu);                                             // anyone; req.user is set if signed in
+router.get('/catalog', identifyUser, showCatalog);                                       // anyone; a bad or expired token counts as a guest
 router.get('/account', requireAuth, showAccount);                                        // any signed-in user
 router.post('/products', requireAuth, requireRole(ROLES.ADMIN), createProduct);         // admins only
 router.get('/schedules', requireAuth, requireRole(ROLES.ADMIN, ROLES.STAFF), listShifts); // admins and staff
@@ -205,6 +210,7 @@ router.get('/users/:userId/orders', requireAuth, requireSelfOrRole('userId', ROL
 
 - `requireAuth` returns **401** if there's no valid login. Inside the route, `req.user` is `{ id, email, first_name, last_name, role }`.
 - `requireRole(...)` returns **403** if the user's role isn't in the list. Always put `requireAuth` before it.
+- `optionalAuth` returns **401** for a bad or expired token. `identifyUser` never does: it treats that visitor as a guest. Use it for public pages, so a stale token in someone's browser doesn't break the shop.
 - The role is read from the database on every request, so changing someone's role (or deleting them) takes effect immediately.
 - **Hiding a button in the frontend is not security.** Every admin/staff API route must use `requireRole`, because anyone can call the API directly.
 
@@ -225,15 +231,18 @@ The frontend sends it on every request as a header: `Authorization: Bearer <toke
 
 ### Who can do what (proposal, confirm with the team)
 
-| | Guest | Customer | Staff | Admin |
-|---|:-:|:-:|:-:|:-:|
-| Browse products, menu, events | ✅ | ✅ | ✅ | ✅ |
-| Register / sign in | ✅ | – | – | – |
-| Own account, order history, book events | | ✅ | ✅ | ✅ |
-| Staff schedules (view own) | | | ✅ | ✅ |
-| Manage events, view event requests | | | ✅ | ✅ |
-| Manage products, prices, wholesale | | | | ✅ |
-| Create/edit staff schedules, manage users and roles | | | | ✅ |
+| | Guest | Customer | Wholesale | Staff | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Browse products, menu, events | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Send a wholesale inquiry | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Register / sign in | ✅ | – | – | – | – |
+| Own account, order history, book events | | ✅ | ✅ | ✅ | ✅ |
+| See wholesale prices | | | ✅ | ✅ | ✅ |
+| Staff schedules (view own) | | | | ✅ | ✅ |
+| Manage events, view event requests | | | | ✅ | ✅ |
+| View and follow up on wholesale inquiries | | | | ✅ | ✅ |
+| Manage products, prices, wholesale | | | | | ✅ |
+| Create/edit staff schedules, manage users and roles | | | | | ✅ |
 
 ## Database tables
 
@@ -241,18 +250,19 @@ Defined in `backend/db/schema.sql`:
 
 | Table | What it holds |
 |---|---|
-| `roles` | `admin`, `staff`, `customer` |
+| `roles` | `admin`, `staff`, `customer`, `wholesale` |
 | `users` | Accounts: email, bcrypt password hash, role, name, password-reset token |
 | `products` | Name, category, `price`, `wholesale_price` (NULL = not sold wholesale), `stock`, `stock_label` (e.g. "Made to order"), `is_available` |
 | `orders` | One per checkout: customer (or NULL `user_id` for guests), `order_type` (retail/wholesale), `status` (pending → paid → fulfilled, or cancelled/refunded), totals, `square_payment_id` |
 | `order_items` | Products in each order, with the name and price **copied at checkout** so old orders stay correct after price changes |
+| `wholesale_inquiries` | Wholesale inquiry form submissions: contact and business details, location, monthly amount, whether they want pricing, message, and follow-up `status` (new → contacted → closed) |
 
 Rules the database enforces:
 
 - Prices and stock can't be negative, and order quantities must be at least 1.
 - A product that has been ordered **can't be deleted**. Set `is_available = FALSE` to hide it instead.
 - Deleting an order deletes its items. Deleting a user keeps their orders (they become guest orders).
-- **Never send `wholesale_price` to customers.** Only include it in admin/wholesale API responses.
+- **Never send `wholesale_price` to customers.** Only include it in admin/wholesale API responses. The shop uses `GET /api/products`, which already handles this.
 - Prices are dollars (`DECIMAL`) and come back as numbers. Square expects cents, so convert with `Math.round(price * 100)` when creating a payment.
 
 ## Order history API (SCRUM-82, SCRUM-83)
@@ -266,7 +276,131 @@ Both routes need a signed-in user (`Authorization: Bearer <token>`).
 
 - A customer asking for someone else's order gets **404 "Order not found"** (not 403), so order numbers can't be guessed.
 - Item names and prices are the ones saved at checkout, so they don't change if a product is edited later.
-- `status` is one of `pending`, `paid`, `fulfilled`, `cancelled`, `refunded`.
+- `status` is one of `pending`, `paid`, `preparing`, `ready`, `fulfilled`, `cancelled`, `refunded`.
+
+## Admin orders API (SCRUM-105)
+
+`GET /api/admin/orders` lists **every** order for the admin orders page. **Admin and staff only** (401 if signed out, 403 for customers).
+
+| Query parameter | Values | Default |
+|---|---|---|
+| `status` | `pending`, `paid`, `preparing`, `ready`, `fulfilled`, `cancelled`, `refunded` | all |
+| `type` | `retail`, `wholesale` | all |
+| `q` | Search: an order number (`123` or `#123`), or part of the customer's email or name | none |
+| `limit` | 1–100 | 50 |
+| `offset` | 0 or more | 0 |
+
+Returns, newest first:
+
+```json
+{
+  "orders": [{ "id": 42, "orderNumber": 42, "createdAt": "…", "updatedAt": "…", "status": "paid",
+               "orderType": "retail", "customerName": "Alice Tanaka", "customerEmail": "alice@example.com",
+               "userId": 7, "isGuest": false, "total": 64.5, "itemCount": 3 }],
+  "total": 12,
+  "limit": 50,
+  "offset": 0,
+  "counts": { "all": 12, "pending": 1, "paid": 6, "preparing": 2, "ready": 0, "fulfilled": 3, "cancelled": 0, "refunded": 0 }
+}
+```
+
+- `total` is how many orders match the filters, for paging. `counts` ignores the `status` filter (but follows `type` and `q`), so the page can show a number on every status tab.
+- Unknown or repeated parameters (a typo like `stauts=paid`) get a **400** instead of an unfiltered list.
+- To open one order with its items, use `GET /api/orders/:orderId` (admin and staff can open any order). To change its status, use `PATCH /api/orders/:id/status`.
+
+## Admin products API (SCRUM-63 to SCRUM-66)
+
+Every route is **admin only** (401 if signed out, 403 for staff and customers). Send JSON with `Content-Type: application/json`.
+
+| Route | What it does | Returns |
+|---|---|---|
+| `GET /api/admin/products` | All products, including hidden ones and wholesale prices | `{ products: [...] }` |
+| `GET /api/admin/products/:id` | One product, to fill in the edit form | `{ product }` |
+| `POST /api/admin/products` | Add a product (SCRUM-63) | **201** `{ product }` |
+| `PATCH /api/admin/products/:id` | Edit a product; only the fields you send change (SCRUM-64) | `{ product }` |
+| `PATCH /api/admin/products/:id/price-availability` | Change price, stock, or availability only (SCRUM-66) | `{ product }` |
+| `DELETE /api/admin/products/:id` | Delete, or hide it if it has been ordered (SCRUM-65) | `{ id, action }` |
+
+Product fields (same names in requests and responses):
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | text, up to 150 | **Required** when adding. Must be unique (409 if taken). |
+| `category` | text, up to 50 | **Required** when adding, e.g. `Matcha`, `Roasted tea`, `Teaware`, `Drinks (pop-up)` |
+| `price` | number | **Required** when adding. Dollars, at most 2 decimals. Send a number, not a string (`Number(input.value)`). |
+| `wholesalePrice` | number or `null` | `null` means not sold wholesale |
+| `description` | text or `null` | |
+| `stock` | whole number | Defaults to 0 |
+| `stockLabel` | text or `null` | Shown instead of a count, e.g. `Made to order` |
+| `imageUrl` | `http(s)` link or `null` | Image upload isn't built yet, so use a link for now |
+| `isAvailable` | `true` / `false` | Defaults to `true`. `false` hides it from the shop |
+
+Responses also include `id`, `createdAt`, and `updatedAt`. Invalid input returns **400** with an `error` message you can show next to the form, and unknown fields (e.g. `retail`) are rejected rather than ignored.
+
+## Shop products API (SCRUM-89)
+
+For the shop and product pages. Anyone can call it. Send the login token if there is one (`Authorization: Bearer <token>`), because that decides whether wholesale prices are included.
+
+| Route | Returns |
+|---|---|
+| `GET /api/products` | `{ pricing, products: [...] }`: every product that is for sale (`isAvailable` true), sorted by category, then name |
+| `GET /api/products/:id` | `{ pricing, product }`, or **404** if it doesn't exist or is hidden |
+
+Each product has `id`, `name`, `description`, `category`, `price`, `stock`, `stockLabel`, `imageUrl`, and `soldWholesale` (true/false, with no price).
+
+- `pricing` is `"wholesale"` for wholesale, staff, and admin accounts, and those responses also include `wholesalePrice` on each product (`null` means not sold wholesale). Everyone else gets `"retail"` and no `wholesalePrice` field at all.
+- A bad or expired token is treated as a guest rather than an error, so the shop always loads.
+- **Approving a business:** there's no admin screen yet. An admin switches the account to the wholesale role in MySQL:
+  ```sql
+  UPDATE users SET role_id = (SELECT id FROM roles WHERE name = 'wholesale') WHERE email = 'cafe@example.com';
+  ```
+  It takes effect on that account's next request. Set it back to `customer` to remove access.
+
+## Wholesale inquiries API (SCRUM-91)
+
+The form on the wholesale page (SCRUM-90, `frontend/src/pages/WholesaleInquiry.jsx`) sends these exact fields. If you change one side, change the other.
+
+| Route | Who | What it does |
+|---|---|---|
+| `POST /api/wholesale/inquiries` | Anyone | Send the wholesale inquiry form. Returns **201** `{ message, inquiry: { id, status } }`. |
+| `GET /api/wholesale/inquiries` | Admin, staff | All inquiries, newest first: `{ inquiries: [...] }`. Optional `?status=new`, `contacted`, or `closed`. |
+| `PATCH /api/wholesale/inquiries/:id` | Admin, staff | Send `{ "status": "contacted" }` (or `new` / `closed`) to track follow-up. Returns `{ inquiry }`. |
+
+Form fields:
+
+| Field | Notes |
+|---|---|
+| `contactName` | **Required**, up to 200 |
+| `email` | **Required**, a valid email |
+| `businessName` | **Required**, up to 200 |
+| `businessType` | **Required**, up to 100, e.g. `Cafe or coffee shop` |
+| `location` | **Required**, up to 200, e.g. `Sacramento, CA` |
+| `phone` | Optional, up to 50 |
+| `monthlyVolume` | Optional, up to 200, e.g. `2 kg per month` |
+| `website` | Optional, an `http(s)` link |
+| `message` | Optional, up to 5000 |
+| `wantsPricing` | Optional, `true` / `false` (defaults to `false`) |
+
+- Invalid input returns **400** with an `error` message you can show on the form. Unknown fields are rejected, so a renamed field fails loudly instead of being lost. Fields other than `message` must be on one line.
+- Every inquiry is saved first, then emailed to `WHOLESALE_INBOX`. If the email fails, the inquiry is still saved and can be seen with `GET /api/wholesale/inquiries`.
+- If the sender is signed in, the inquiry is linked to their account. Nothing is emailed to the address typed in the form.
+
+## Cart and checkout API (SCRUM-85, SCRUM-86)
+
+The cart lives in the browser (`frontend/src/utils/cart.js`). These routes are open to guests; a signed-in shopper's order is linked to their account. Call them through `frontend/src/api/checkout.js` (`quoteCart(cart)`, `placeOrder(cart, details)`), which sends only product ids and quantities.
+
+| Route | Body | Returns |
+|---|---|---|
+| `POST /api/cart/quote` | `{ items: [{ productId, quantity }] }` | `{ ok, items: [{ productId, name, unitPrice, quantity, lineTotal, imageUrl, stock, stockLabel, available, problem }], subtotal, shipping, total }` |
+| `POST /api/checkout` | `{ items, customer: { firstName, lastName, email, phone?, address, apartment?, city, state, zip, country } }` | **201** `{ order: { orderNumber, status: "pending", subtotal, shipping, total, customerEmail, items } }` |
+
+- **Prices always come from the database.** A cart line can only say which product and how many (1–99); a `price` field is rejected, so an edited cart can't change what an order costs. Show the prices from the response, not the ones saved in the cart.
+- **Shipping is a flat $5.00** on any non-empty order. `total = subtotal + shipping`.
+- **Stock:** products with a `stockLabel` (e.g. "Made to order") aren't counted. Every other product needs enough stock. Checkout takes the stock in the same transaction that saves the order, so two shoppers can't buy the last item.
+- If anything can't be bought any more (sold out, not enough left, hidden), quote returns `ok: false` with a `problem` per line, and checkout returns **409** with the same `items` and **saves nothing**. Ask the shopper to review their cart.
+- Orders start as **`pending`**. Card payment (SCRUM-87) sets them to `paid` once Square confirms. Stock taken by an order that's never paid isn't put back yet; that's part of SCRUM-87 (cancelling an order).
+- Checkout always saves `order_type = 'retail'` at **retail prices**, even for an approved wholesale account. Wholesale ordering goes through the inquiry form for now.
+- Run `npm run db:setup` after pulling: it adds the new phone, shipping address and `shipping_cost` columns to `orders`.
 
 ## Querying MySQL
 

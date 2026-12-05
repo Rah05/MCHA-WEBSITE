@@ -4,10 +4,11 @@
 
 CREATE TABLE IF NOT EXISTS roles (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(30) NOT NULL UNIQUE  -- 'admin', 'staff', 'customer'
+  name VARCHAR(30) NOT NULL UNIQUE  -- 'admin', 'staff', 'customer', 'wholesale'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO roles (name) VALUES ('admin'), ('staff'), ('customer');
+-- 'wholesale' is a business account an admin has approved to see wholesale prices (SCRUM-89).
+INSERT IGNORE INTO roles (name) VALUES ('admin'), ('staff'), ('customer'), ('wholesale');
 
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -50,9 +51,17 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id INT,
   customer_email VARCHAR(255) NOT NULL,   -- copied at checkout so guest orders have a contact
   customer_name VARCHAR(200),
+  customer_phone VARCHAR(50),             -- contact + shipping details from checkout (SCRUM-86)
+  shipping_address VARCHAR(200),
+  shipping_address2 VARCHAR(100),         -- apartment, suite, etc.
+  shipping_city VARCHAR(100),
+  shipping_state VARCHAR(100),
+  shipping_zip VARCHAR(20),
+  shipping_country VARCHAR(100),
   order_type ENUM('retail', 'wholesale') NOT NULL DEFAULT 'retail',
-  status ENUM('pending', 'paid', 'fulfilled', 'cancelled', 'refunded') NOT NULL DEFAULT 'pending',
+  status ENUM('pending','paid','preparing','ready','fulfilled','cancelled','refunded') NOT NULL DEFAULT 'pending',
   subtotal DECIMAL(10,2) NOT NULL,
+  shipping_cost DECIMAL(10,2) NOT NULL DEFAULT 0,  -- total = subtotal + shipping_cost (SCRUM-86)
   total DECIMAL(10,2) NOT NULL,
   square_payment_id VARCHAR(100) UNIQUE,  -- set once Square confirms payment
   notes TEXT,
@@ -79,4 +88,40 @@ CREATE TABLE IF NOT EXISTS order_items (
   CONSTRAINT chk_order_items_quantity CHECK (quantity > 0),
   CONSTRAINT chk_order_items_price CHECK (unit_price >= 0),
   INDEX idx_order_items_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Order status history: one row per status change (SCRUM-103).
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  status ENUM('pending','paid','preparing','ready','fulfilled','cancelled','refunded') NOT NULL,
+  note TEXT,
+  changed_by INT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_osh_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_osh_user FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_osh_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Wholesale inquiries from the wholesale page form (SCRUM-90, SCRUM-91). Every submission
+-- is saved here first, so nothing is lost if the notification email fails. user_id is NULL
+-- when a guest sends the form. status tracks the owner's follow-up.
+CREATE TABLE IF NOT EXISTS wholesale_inquiries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT,
+  contact_name VARCHAR(200) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50),
+  business_name VARCHAR(200) NOT NULL,
+  business_type VARCHAR(100) NOT NULL,    -- from the form's list, e.g. 'Cafe or coffee shop'
+  location VARCHAR(200) NOT NULL,         -- city, state
+  monthly_volume VARCHAR(200),            -- free text, e.g. '2 kg per month'
+  website VARCHAR(500),
+  message TEXT,                           -- optional questions or details
+  wants_pricing BOOLEAN NOT NULL DEFAULT FALSE,  -- ticked "I'd like to receive wholesale pricing"
+  status ENUM('new', 'contacted', 'closed') NOT NULL DEFAULT 'new',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_wholesale_inquiries_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_wholesale_inquiries_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
