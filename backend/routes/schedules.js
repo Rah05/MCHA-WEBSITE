@@ -133,12 +133,12 @@ router.get('/me/clock', requireAuth, requireStaff, async (req, res, next) => {
       'SELECT id, clock_in FROM time_entries WHERE user_id=? AND clock_out IS NULL ORDER BY clock_in DESC LIMIT 1',
       [req.user.id]
     );
-    const [today] = await db.query(
+    const [todayShifts] = await db.query(
       `SELECT id, TIME_FORMAT(start_time,'%H:%i') AS start, TIME_FORMAT(end_time,'%H:%i') AS end, type
          FROM shifts WHERE user_id=? AND published=TRUE AND shift_date=? ORDER BY start_time`,
       [req.user.id, today()]
     );
-    res.json({ clockedIn: open.length > 0, since: open[0]?.clock_in || null, today });
+    res.json({ clockedIn: open.length > 0, since: open[0]?.clock_in || null, today: todayShifts });
   } catch (err) { next(err); }
 });
 
