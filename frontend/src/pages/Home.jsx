@@ -1,214 +1,320 @@
-
+import { useEffect, useState } from 'react'
 import Header from '../components/Header'
+import { addToCart, getCart } from '../utils/cart'
+import { getProducts } from '../api/products'
 
 function Home() {
-  return (
-    <>
-      <Header />
+const [products, setProducts] = useState([])
+const [cart, setCart] = useState(getCart)
+const [message, setMessage] = useState('')
+const [loading, setLoading] = useState(true)
+const [error, setError] = useState('')
 
-      <main className="home">
-        <h1>Matcha, rooted in tradition.</h1>
+useEffect(() => {
+let active = true
 
-        <p>
-          Handcrafted matcha and hojicha, straight from Kyoto to Sacramento.
-        </p>
+async function loadProducts() {
+try {
+const data = await getProducts()
 
-        <div className="hero-buttons">
-          <a href="/shop">SHOP M.CHA</a>
-          <a href="/schedule">FIND A POP-UP</a>
-        </div>
-      </main>
+if (!Array.isArray(data.products)) {
+throw new Error('Invalid product response.')
+}
 
-      <section className="today-banner">
-        <div className="today-content">
-          <p className="today-label">FIND YOUR DAILY RITUAL</p>
+const featured = data.products
+.filter(product =>
+product.stockLabel != null ||
+Number(product.stock) > 0
+)
+.slice(0, 4)
+.map(product => ({
+...product,
+price: Number(product.price),
+stock: product.stockLabel != null
+? 99
+: Math.max(0, Math.min(99, Number(product.stock) || 0))
+}))
 
-          <h2>WHERE WE ARE TODAY</h2>
+if (active) {
+setProducts(featured)
+}
+} catch (err) {
+if (active) {
+setError('Unable to load featured products.')
+}
+} finally {
+if (active) {
+setLoading(false)
+}
+}
+}
 
-          <h3>Find our pop-up!</h3>
+loadProducts()
 
-          <p className="today-location">
-            Midtown Farmers Market
-          </p>
+return () => {
+active = false
+}
+}, [])
 
-          <p>
-            Sacramento, CA
-          </p>
+const count = cart.reduce(
+(total, item) => total + item.quantity,
+0
+)
 
-          <p>
-            Today's Hours: 9:00 AM – 1:00 PM
-          </p>
+function handleAdd(product) {
+const existing = getCart().find(
+item => Number(item.id) === Number(product.id)
+)
 
-          <div className="today-buttons">
-            <a href="/schedule">VIEW SCHEDULE</a>
-            <a href="/schedule">GET DIRECTIONS</a>
-          </div>
-        </div>
-      </section>
-      <section className="products-section">
-        <h2>FEATURED PRODUCTS</h2>
-        <p>Discover our matcha favorites.</p>
-        <div className="products-grid">
-          <div className="product-card">
-            <div className="product-image">M.Blend</div>
-            <h3>M. Blend 30g</h3>
-            <p>$30</p>
-            <button>ADD TO CART</button>
-          </div>
+if ((existing?.quantity || 0) >= product.stock) {
+setMessage('Available quantity limit reached.')
+return
+}
 
-          <div className="product-card">
-            <div className="product-image">Matcha Latte Mix</div>
-            <h3>Matcha Latte Mix</h3>
-            <p>$24</p>
-            <button>ADD TO CART</button>
-          </div>
+setCart(addToCart({
+id: product.id,
+name: product.name,
+price: product.price,
+image: product.imageUrl || '',
+stock: product.stock
+}))
 
-          <div className="product-card">
-            <div className="product-image">Hjicha Powder</div>
-            <h3>Hojicha Powder</h3>
-            <p>$26</p>
-            <button>ADD TO CART</button>
-          </div>
+setMessage(`${product.name} added to cart.`)
+}
 
-          <div className="product-card">
-            <div className="product-image">Chawan Bowl</div>
-            <h3>Chawan Bowl</h3>
-            <p>$42</p>
-            <button>ADD TO CART</button>
-          </div>
-        </div>
-      </section>
+return (
+<>
+<Header />
 
-      {/* M.CHA Rewards Section */}
-            {/* =========================
-          M.CHA Rewards Section
-      ========================= */}
-      <section className="rewards-section">
+<main className="home">
+<h1>Matcha, rooted in tradition.</h1>
 
-        {/* Rewards section heading */}
-        <p>MAKE EVERY CUP COUNT</p>
-        <h2>M.CHA Rewards</h2>
+<p>
+Handcrafted matcha and hojicha,
+straight from Kyoto to Sacramento.
+</p>
 
-        {/* Short description of the rewards program */}
-        <p>
-          Enjoy your favorite matcha and earn rewards along the way.
-        </p>
+<div className="hero-buttons">
+<a href="/shop">SHOP M.CHA</a>
+<a href="/schedule">FIND A POP-UP</a>
+</div>
+</main>
 
-        {/* Link to the rewards page */}
-        <a href="/rewards">LEARN MORE</a>
+<section className="today-banner">
+<div className="today-content">
+<p className="today-label">
+FIND YOUR DAILY RITUAL
+</p>
 
-      </section>
+<h2>WHERE WE ARE TODAY</h2>
+<h3>Find our pop-up!</h3>
 
-            {/* =========================
-          Customer Reviews Section
-      ========================= */}
-      <section className="reviews-section">
+<p className="today-location">
+Midtown Farmers Market
+</p>
 
-        {/* Section heading */}
-        <p>WHAT PEOPLE SAY</p>
-        <h2>Customer Reviews</h2>
+<p>Sacramento, CA</p>
+<p>Today's Hours: 9:00 AM – 1:00 PM</p>
 
-        {/* Review cards */}
-        <div className="reviews-grid">
+<div className="today-buttons">
+<a href="/schedule">VIEW SCHEDULE</a>
+<a href="/schedule">GET DIRECTIONS</a>
+</div>
+</div>
+</section>
 
-          {/* Review 1 */}
-          <div className="review-card">
-            <p>"The matcha is so smooth and delicious!"</p>
-            <h3>— Customer</h3>
-          </div>
+<section
+className="products-section"
+id="products"
+>
+<h2>FEATURED PRODUCTS</h2>
+<p>Discover our matcha favorites.</p>
 
-          {/* Review 2 */}
-          <div className="review-card">
-            <p>"I love the balance of traditional and modern flavors."</p>
-            <h3>— Customer</h3>
-          </div>
+<div style={{ margin: '20px 0' }}>
+<a
+href="/cart"
+style={{
+color: '#345443',
+fontWeight: 'bold'
+}}
+>
+VIEW CART ({count})
+</a>
 
-          {/* Review 3 */}
-          <div className="review-card">
-            <p>"My favorite matcha spot in Sacramento!"</p>
-            <h3>— Customer</h3>
-          </div>
+<p role="status">{message}</p>
+</div>
 
-        </div>
-      </section>
+{loading && <p>Loading products...</p>}
 
-            {/* =========================
-          Upcoming Pop-Ups Section
-      ========================= */}
-      <section className="popups-section">
+{error && <p role="alert">{error}</p>}
 
-        {/* Section heading */}
-        <p>COME FIND US</p>
-        <h2>Upcoming Pop-Ups</h2>
+{!loading && !error && products.length === 0 && (
+<p>No featured products currently available.</p>
+)}
 
-        {/* Pop-up event list */}
-        <div className="popups-list">
+<div className="products-grid">
+{products.map(product => {
+const quantityInCart = cart.find(
+item => Number(item.id) === Number(product.id)
+)?.quantity || 0
 
-          {/* Pop-up event 1 */}
-          <div className="popup-card">
-            <p className="popup-date">OCT 10</p>
-            <h3>Midtown Farmers Market</h3>
-            <p>Sacramento, CA</p>
-          </div>
+const stockLimit =
+quantityInCart >= product.stock
 
-          {/* Pop-up event 2 */}
-          <div className="popup-card">
-            <p className="popup-date">OCT 18</p>
-            <h3>Granite Bay Market</h3>
-            <p>Granite Bay, CA</p>
-          </div>
+return (
+<div
+className="product-card"
+key={product.id}
+>
+<div className="product-image">
+{product.imageUrl ? (
+<img
+src={product.imageUrl}
+alt={product.name}
+style={{
+width: '100%',
+height: '100%',
+objectFit: 'cover'
+}}
+/>
+) : (
+product.name
+)}
+</div>
 
-          {/* Pop-up event 3 */}
-          <div className="popup-card">
-            <p className="popup-date">OCT 24</p>
-            <h3>Davis Community Market</h3>
-            <p>Davis, CA</p>
-          </div>
+<h3>{product.name}</h3>
 
-        </div>
+<p>${product.price.toFixed(2)}</p>
 
-        {/* Link to the full schedule */}
-        <a href="/schedule" className="popup-schedule-button">
-          VIEW FULL SCHEDULE
-        </a>
+{product.stockLabel && (
+<p>{product.stockLabel}</p>
+)}
 
-      </section>
+<button
+disabled={stockLimit}
+onClick={() => handleAdd(product)}
+>
+{stockLimit
+? 'QUANTITY LIMIT REACHED'
+: 'ADD TO CART'}
+</button>
+</div>
+)
+})}
+</div>
 
-            {/* =========================
-          Footer Section
-      ========================= */}
-      <footer className="footer">
+<div style={{ marginTop: '24px' }}>
+<a
+href="/shop"
+style={{
+color: '#345443',
+fontWeight: 'bold'
+}}
+>
+VIEW ALL PRODUCTS
+</a>
+</div>
+</section>
 
-        {/* Brand information */}
-        <div className="footer-brand">
-          <h2>M.CHA</h2>
-          <p>Matcha, rooted in tradition.</p>
-          <p>From Kyoto to Sacramento.</p>
-        </div>
+<section className="rewards-section">
+<p>MAKE EVERY CUP COUNT</p>
+<h2>M.CHA Rewards</h2>
 
-        {/* Website navigation links */}
-        <div className="footer-links">
-          <a href="/shop">SHOP</a>
-          <a href="/wholesale">WHOLESALE</a>
-          <a href="/schedule">SCHEDULE</a>
-          <a href="/events">EVENTS</a>
-          <a href="/about">ABOUT</a>
-        </div>
+<p>
+Enjoy your favorite matcha and earn
+rewards along the way.
+</p>
 
-        {/* Contact information */}
-        <div className="footer-contact">
-          <h3>CONTACT</h3>
-          <a href="/contact">GET IN TOUCH</a>
-        </div>
+<a href="/rewards">LEARN MORE</a>
+</section>
 
-        {/* Copyright information */}
-        <div className="footer-bottom">
-          <p>© 2026 M.CHA. All rights reserved.</p>
-        </div>
+<section className="reviews-section">
+<p>WHAT PEOPLE SAY</p>
+<h2>Customer Reviews</h2>
 
-      </footer>
-    </>
-  )
+<div className="reviews-grid">
+<div className="review-card">
+<p>
+"The matcha is so smooth and delicious!"
+</p>
+<h3>— Customer</h3>
+</div>
+
+<div className="review-card">
+<p>
+"I love the balance of traditional
+and modern flavors."
+</p>
+<h3>— Customer</h3>
+</div>
+
+<div className="review-card">
+<p>
+"My favorite matcha spot in Sacramento!"
+</p>
+<h3>— Customer</h3>
+</div>
+</div>
+</section>
+
+<section className="popups-section">
+<p>COME FIND US</p>
+<h2>Upcoming Pop-Ups</h2>
+
+<div className="popups-list">
+<div className="popup-card">
+<p className="popup-date">OCT 10</p>
+<h3>Midtown Farmers Market</h3>
+<p>Sacramento, CA</p>
+</div>
+
+<div className="popup-card">
+<p className="popup-date">OCT 18</p>
+<h3>Granite Bay Market</h3>
+<p>Granite Bay, CA</p>
+</div>
+
+<div className="popup-card">
+<p className="popup-date">OCT 24</p>
+<h3>Davis Community Market</h3>
+<p>Davis, CA</p>
+</div>
+</div>
+
+<a
+href="/schedule"
+className="popup-schedule-button"
+>
+VIEW FULL SCHEDULE
+</a>
+</section>
+
+<footer className="footer">
+<div className="footer-brand">
+<h2>M.CHA</h2>
+<p>Matcha, rooted in tradition.</p>
+<p>From Kyoto to Sacramento.</p>
+</div>
+
+<div className="footer-links">
+<a href="/shop">SHOP</a>
+<a href="/wholesale">WHOLESALE</a>
+<a href="/schedule">SCHEDULE</a>
+<a href="/events">EVENTS</a>
+<a href="/about">ABOUT</a>
+</div>
+
+<div className="footer-contact">
+<h3>CONTACT</h3>
+<a href="/contact">GET IN TOUCH</a>
+</div>
+
+<div className="footer-bottom">
+<p>© 2026 M.CHA. All rights reserved.</p>
+</div>
+</footer>
+</>
+)
 }
 
 export default Home

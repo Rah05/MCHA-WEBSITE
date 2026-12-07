@@ -17,6 +17,10 @@ import EmployeeSchedules from './schedules/EmployeeSchedules'
 import MySchedule from './schedules/MySchedule'
 import { getSessionToken } from './api/auth'
 
+import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
+import PaymentPage from './pages/PaymentPage'
+
 function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
 
@@ -69,6 +73,11 @@ function App() {
 
   if (path === '/wholesale') return <Wholesale />
   if (path === '/wholesale/inquiry') return <WholesaleInquiry />
+
+  // Shopping cart and checkout routes.
+  if (path === '/cart') return <CartPage />
+  if (path === '/checkout') return <CheckoutPage />
+  if (path === '/payment') return <PaymentPage />
 
   return <Home />
 }
