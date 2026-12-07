@@ -1,8 +1,19 @@
 
+import { useEffect, useState } from 'react'
 import Header from '../components/Header'
 import { weeklyEvents } from '../data/weeklyEvents'
+import { addToCart, getCart } from '../utils/cart'
+import { getProducts } from '../api/products'
 
 function Home() {
+  // Product and cart states
+  const [products, setProducts] = useState([])
+  const [cart, setCart] = useState(getCart)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  // Get today's date
   const today = new Date()
 
   // Get today's pop-up
@@ -33,15 +44,99 @@ function Home() {
     }
   }
 
+  // Load featured products
+  useEffect(() => {
+    let active = true
+
+    async function loadProducts() {
+      try {
+        const data = await getProducts()
+
+        if (!Array.isArray(data.products)) {
+          throw new Error('Invalid product response.')
+        }
+
+        const featured = data.products
+          .filter(
+            (product) =>
+              product.stockLabel != null ||
+              Number(product.stock) > 0
+          )
+          .slice(0, 4)
+          .map((product) => ({
+            ...product,
+            price: Number(product.price),
+            stock:
+              product.stockLabel != null
+                ? 99
+                : Math.max(
+                    0,
+                    Math.min(99, Number(product.stock) || 0)
+                  ),
+          }))
+
+        if (active) {
+          setProducts(featured)
+        }
+      } catch (err) {
+        if (active) {
+          setError('Unable to load featured products.')
+        }
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadProducts()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Get total number of items in cart
+  const count = cart.reduce(
+    (total, item) => total + item.quantity,
+    0
+  )
+
+  // Add product to cart
+  function handleAdd(product) {
+    const existing = getCart().find(
+      (item) => Number(item.id) === Number(product.id)
+    )
+
+    if ((existing?.quantity || 0) >= product.stock) {
+      setMessage('Available quantity limit reached.')
+      return
+    }
+
+    setCart(
+      addToCart({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.imageUrl || '',
+        stock: product.stock,
+      })
+    )
+
+    setMessage(`${product.name} added to cart.`)
+  }
+
   return (
     <>
       <Header />
 
+      {/* Hero Section */}
       <main className="home">
         <h1>Matcha, rooted in tradition.</h1>
 
         <p>
-          Handcrafted matcha and hojicha, straight from Kyoto to Sacramento.
+          Handcrafted matcha and hojicha,
+          straight from Kyoto to Sacramento.
         </p>
 
         <div className="hero-buttons">
@@ -53,7 +148,9 @@ function Home() {
       {/* Today's Pop-Up Section */}
       <section className="today-banner">
         <div className="today-content">
-          <p className="today-label">FIND YOUR DAILY RITUAL</p>
+          <p className="today-label">
+            FIND YOUR DAILY RITUAL
+          </p>
 
           <h2>WHERE WE ARE TODAY</h2>
 
@@ -96,38 +193,97 @@ function Home() {
       </section>
 
       {/* Featured Products Section */}
-      <section className="products-section">
+      <section
+        className="products-section"
+        id="products"
+      >
         <h2>FEATURED PRODUCTS</h2>
         <p>Discover our matcha favorites.</p>
 
+        <div style={{ margin: '20px 0' }}>
+          <a
+            href="/cart"
+            style={{
+              color: '#345443',
+              fontWeight: 'bold',
+            }}
+          >
+            VIEW CART ({count})
+          </a>
+
+          <p role="status">{message}</p>
+        </div>
+
+        {loading && <p>Loading products...</p>}
+
+        {error && <p role="alert">{error}</p>}
+
+        {!loading && !error && products.length === 0 && (
+          <p>No featured products currently available.</p>
+        )}
+
         <div className="products-grid">
-          <div className="product-card">
-            <div className="product-image">M.Blend</div>
-            <h3>M. Blend 30g</h3>
-            <p>$30</p>
-            <button>ADD TO CART</button>
-          </div>
+          {products.map((product) => {
+            const quantityInCart =
+              cart.find(
+                (item) => Number(item.id) === Number(product.id)
+              )?.quantity || 0
 
-          <div className="product-card">
-            <div className="product-image">Matcha Latte Mix</div>
-            <h3>Matcha Latte Mix</h3>
-            <p>$24</p>
-            <button>ADD TO CART</button>
-          </div>
+            const stockLimit =
+              quantityInCart >= product.stock
 
-          <div className="product-card">
-            <div className="product-image">Hjicha Powder</div>
-            <h3>Hojicha Powder</h3>
-            <p>$26</p>
-            <button>ADD TO CART</button>
-          </div>
+            return (
+              <div
+                className="product-card"
+                key={product.id}
+              >
+                <div className="product-image">
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                      }}
+                    />
+                  ) : (
+                    product.name
+                  )}
+                </div>
 
-          <div className="product-card">
-            <div className="product-image">Chawan Bowl</div>
-            <h3>Chawan Bowl</h3>
-            <p>$42</p>
-            <button>ADD TO CART</button>
-          </div>
+                <h3>{product.name}</h3>
+
+                <p>${product.price.toFixed(2)}</p>
+
+                {product.stockLabel && (
+                  <p>{product.stockLabel}</p>
+                )}
+
+                <button
+                  disabled={stockLimit}
+                  onClick={() => handleAdd(product)}
+                >
+                  {stockLimit
+                    ? 'QUANTITY LIMIT REACHED'
+                    : 'ADD TO CART'}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+
+        <div style={{ marginTop: '24px' }}>
+          <a
+            href="/shop"
+            style={{
+              color: '#345443',
+              fontWeight: 'bold',
+            }}
+          >
+            VIEW ALL PRODUCTS
+          </a>
         </div>
       </section>
 
@@ -137,7 +293,8 @@ function Home() {
         <h2>M.CHA Rewards</h2>
 
         <p>
-          Enjoy your favorite matcha and earn rewards along the way.
+          Enjoy your favorite matcha and earn
+          rewards along the way.
         </p>
 
         <a href="/rewards">LEARN MORE</a>
@@ -150,17 +307,24 @@ function Home() {
 
         <div className="reviews-grid">
           <div className="review-card">
-            <p>"The matcha is so smooth and delicious!"</p>
+            <p>
+              "The matcha is so smooth and delicious!"
+            </p>
             <h3>— Customer</h3>
           </div>
 
           <div className="review-card">
-            <p>"I love the balance of traditional and modern flavors."</p>
+            <p>
+              "I love the balance of traditional
+              and modern flavors."
+            </p>
             <h3>— Customer</h3>
           </div>
 
           <div className="review-card">
-            <p>"My favorite matcha spot in Sacramento!"</p>
+            <p>
+              "My favorite matcha spot in Sacramento!"
+            </p>
             <h3>— Customer</h3>
           </div>
         </div>
@@ -185,7 +349,10 @@ function Home() {
           ))}
         </div>
 
-        <a href="/schedule" className="popup-schedule-button">
+        <a
+          href="/schedule"
+          className="popup-schedule-button"
+        >
           VIEW FULL SCHEDULE
         </a>
       </section>

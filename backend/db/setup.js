@@ -13,6 +13,16 @@ const mysql = require('mysql2/promise');
 const COLUMN_UPDATES = [
   // SCRUM-101: lets a password reset sign the user out on every device.
   { table: 'users', column: 'token_version', definition: 'INT NOT NULL DEFAULT 0 AFTER reset_token_expires' },
+  // SCRUM-86: contact and shipping details saved at checkout. Listed in order, since each
+  // is placed AFTER the one before it.
+  { table: 'orders', column: 'customer_phone', definition: 'VARCHAR(50) AFTER customer_name' },
+  { table: 'orders', column: 'shipping_address', definition: 'VARCHAR(200) AFTER customer_phone' },
+  { table: 'orders', column: 'shipping_address2', definition: 'VARCHAR(100) AFTER shipping_address' },
+  { table: 'orders', column: 'shipping_city', definition: 'VARCHAR(100) AFTER shipping_address2' },
+  { table: 'orders', column: 'shipping_state', definition: 'VARCHAR(100) AFTER shipping_city' },
+  { table: 'orders', column: 'shipping_zip', definition: 'VARCHAR(20) AFTER shipping_state' },
+  { table: 'orders', column: 'shipping_country', definition: 'VARCHAR(100) AFTER shipping_zip' },
+  { table: 'orders', column: 'shipping_cost', definition: 'DECIMAL(10,2) NOT NULL DEFAULT 0 AFTER subtotal' },
 ];
 
 async function applyColumnUpdates(db) {

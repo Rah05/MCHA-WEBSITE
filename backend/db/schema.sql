@@ -51,9 +51,17 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id INT,
   customer_email VARCHAR(255) NOT NULL,   -- copied at checkout so guest orders have a contact
   customer_name VARCHAR(200),
+  customer_phone VARCHAR(50),             -- contact + shipping details from checkout (SCRUM-86)
+  shipping_address VARCHAR(200),
+  shipping_address2 VARCHAR(100),         -- apartment, suite, etc.
+  shipping_city VARCHAR(100),
+  shipping_state VARCHAR(100),
+  shipping_zip VARCHAR(20),
+  shipping_country VARCHAR(100),
   order_type ENUM('retail', 'wholesale') NOT NULL DEFAULT 'retail',
   status ENUM('pending','paid','preparing','ready','fulfilled','cancelled','refunded') NOT NULL DEFAULT 'pending',
   subtotal DECIMAL(10,2) NOT NULL,
+  shipping_cost DECIMAL(10,2) NOT NULL DEFAULT 0,  -- total = subtotal + shipping_cost (SCRUM-86)
   total DECIMAL(10,2) NOT NULL,
   square_payment_id VARCHAR(100) UNIQUE,  -- set once Square confirms payment
   notes TEXT,
@@ -117,3 +125,28 @@ CREATE TABLE IF NOT EXISTS wholesale_inquiries (
   CONSTRAINT fk_wholesale_inquiries_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_wholesale_inquiries_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Add to schema.sql. Needs `users` (id) and a `popups` table (id, name, event_date, staff_needed).
+-- If users.id is not a plain INT, change user_id below to match or the foreign keys will fail.
+CREATE TABLE IF NOT EXISTS shifts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  shift_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  type ENUM('Stand','Pop-up','Prep','Event') NOT NULL DEFAULT 'Stand',
+  popup_id INT NULL,
+  published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_shift_date (shift_date)
+);
+
+CREATE TABLE IF NOT EXISTS time_entries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  shift_id INT NULL,
+  clock_in DATETIME NOT NULL,
+  clock_out DATETIME NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_open (user_id, clock_out)
+);
