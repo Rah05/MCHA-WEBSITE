@@ -1,3 +1,4 @@
+
 import Home from './pages/Home'
 import Registration from './pages/Registration'
 import Login from './pages/Login'
@@ -7,6 +8,8 @@ import OrderHistory from './pages/OrderHistory'
 import OrderDetail from './pages/OrderDetail'
 import Wholesale from './pages/Wholesale'
 import WholesaleInquiry from './pages/WholesaleInquiry'
+import Schedule from './pages/Schedule'
+import Events from './pages/Events'
 import AdminWholesale from './pages/AdminWholesale'
 import Rewards from './pages/Rewards'
 import Profile from './pages/Profile'
@@ -71,6 +74,9 @@ function App() {
   if (path === '/staff/schedule') return <MySchedule />
 
   if (path === '/events/book') return <EventBooking />
+
+  if (path === '/schedule') return <Schedule />
+  if (path === '/events') return <Events />
 
   if (path === '/preview/location-banner') return <WhereAreWeToday />
 
