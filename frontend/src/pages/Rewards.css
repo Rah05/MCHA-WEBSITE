@@ -1,0 +1,331 @@
+/* Rewards wallet. Colors come from styles/tokens.css, so a theme change there updates this page. */
+
+/* Registration.css styles every <button> on the site (52px tall, bold, top margin, dark hover).
+   Undo that here so button-Buttons match link-Buttons. */
+.rewards button {
+  height: auto;
+  margin-top: 0;
+  font-weight: normal;
+  letter-spacing: normal;
+}
+
+.rewards .btn:disabled:hover {
+  background-color: transparent;
+  color: var(--color-green-900);
+}
+
+.rewards {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-3);
+  color: var(--color-text);
+}
+
+.rewards h1 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  font-weight: 500;
+}
+
+.rewards h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.rewards p {
+  line-height: 1.6;
+}
+
+.rewards-eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  letter-spacing: 0.15em;
+}
+
+.rewards-heading {
+  margin: var(--space-5) 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.rewards-notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-green-500);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Signed-out hero */
+.rewards-hero {
+  padding: var(--space-5) var(--space-4);
+  background-color: var(--color-green-900);
+  color: var(--color-cream);
+  text-align: center;
+}
+
+.rewards-hero .rewards-eyebrow {
+  color: var(--color-cream);
+  opacity: 0.8;
+}
+
+.rewards-hero h1 {
+  font-size: 2.75rem;
+}
+
+.rewards-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.rewards-hero .btn--primary {
+  border-color: var(--color-cream);
+  background-color: var(--color-cream);
+  color: var(--color-green-900);
+}
+
+.rewards-hero .btn--secondary {
+  border-color: var(--color-cream);
+  color: var(--color-cream);
+}
+
+.rewards-hero .btn--secondary:hover {
+  background-color: var(--color-cream);
+  color: var(--color-green-900);
+}
+
+/* Balance and check-in */
+.rewards-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.rewards-balance {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background-color: var(--color-green-900);
+  color: var(--color-cream);
+}
+
+.rewards-balance__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.rewards-balance__points {
+  margin: var(--space-1) 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: var(--text-hero);
+  line-height: 1;
+}
+
+.rewards-progress {
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.rewards-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--color-green-500);
+}
+
+.rewards-balance__next {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+.rewards-checkin {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.rewards-checkin p {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.rewards-checkin__code {
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-md);
+  letter-spacing: 0.1em;
+}
+
+.rewards .rewards-checkin__code {
+  color: var(--color-text);
+}
+
+.rewards-code {
+  flex-shrink: 0;
+  width: 7.5rem;
+  height: 7.5rem;
+  fill: var(--color-green-900);
+}
+
+.rewards-code__bg {
+  fill: #ffffff;
+}
+
+/* Redeemed message */
+.rewards-success {
+  position: relative;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+  border: 1px solid var(--color-success);
+  background-color: var(--color-surface);
+  color: var(--color-success);
+}
+
+.rewards-success button {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.rewards-success button:hover {
+  background: transparent;
+}
+
+/* Rewards list */
+.rewards-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.rewards-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rewards-item__points {
+  min-width: 5rem;
+  color: var(--color-green-500);
+  font-weight: 600;
+}
+
+.rewards-item__name {
+  flex: 1;
+}
+
+.rewards-item .btn {
+  min-width: 8rem;
+  padding: 0.6rem 1.2rem;
+  text-align: center;
+}
+
+/* Activity table */
+.rewards-table-wrapper {
+  overflow-x: auto;
+}
+
+.rewards-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rewards-table th,
+.rewards-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.rewards-table th {
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+
+.rewards-table th:last-child,
+.rewards-table td:last-child {
+  text-align: right;
+}
+
+.rewards-plus {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.rewards-minus {
+  color: var(--color-text-muted);
+}
+
+/* How it works */
+.rewards-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.rewards-steps p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.rewards-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: var(--space-3);
+  border-radius: 50%;
+  background-color: var(--color-green-900);
+  color: var(--color-cream);
+  font-weight: 600;
+}
+
+/* Smaller screens */
+@media (max-width: 800px) {
+  .rewards-top,
+  .rewards-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .rewards h1,
+  .rewards-hero h1 {
+    font-size: 2rem;
+  }
+
+  .rewards-checkin {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rewards-item {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .rewards-item .btn {
+    width: 100%;
+  }
+}
