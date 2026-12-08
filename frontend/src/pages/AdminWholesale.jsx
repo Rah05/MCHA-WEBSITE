@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { logOut } from '../api/auth'
+import AdminSidebar from '../components/AdminSidebar'
 import { getInquiries, updateInquiryStatus } from '../api/wholesale'
 import './AdminOrders.css'
 import './AdminWholesale.css'
@@ -70,7 +70,6 @@ function initials(name) {
 }
 
 function AdminWholesale() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('Inquiries')
 
   // Inquiries (real data)
@@ -143,10 +142,6 @@ function AdminWholesale() {
 
   const selected = inquiries.find((inquiry) => inquiry.id === selectedId) || null
 
-  function closeMenu() {
-    setMenuOpen(false)
-  }
-
   function refresh() {
     setLoading(true)
     setReloadKey((key) => key + 1)
@@ -187,51 +182,7 @@ function AdminWholesale() {
 
   return (
     <div className="admin-orders-layout aw-page">
-      {/* Mobile header */}
-      <div className="admin-orders-mobile-header">
-        <span>M.CHA</span>
-
-        <button
-          type="button"
-          aria-label="Toggle navigation"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          {menuOpen ? '×' : '☰'}
-        </button>
-      </div>
-
-      {/* Sidebar */}
-      <aside className={`admin-orders-sidebar ${menuOpen ? 'menu-open' : ''}`}>
-        <div className="admin-orders-brand">
-          <div className="admin-orders-brand-name">M.CHA</div>
-          <span>ADMIN</span>
-        </div>
-
-        <nav className="admin-orders-nav">
-          <a href="#dashboard" onClick={closeMenu}>Dashboard</a>
-          <a href="/admin/products" onClick={closeMenu}>Products & Pricing</a>
-          <a className="active" href="/admin/wholesale" onClick={closeMenu}>Wholesale</a>
-          <a href="#calendar" onClick={closeMenu}>Pop-ups & Calendar</a>
-          <a href="/admin/events" onClick={closeMenu}>Event Requests</a>
-          <a href="/admin/orders" onClick={closeMenu}>Orders & Inquiries</a>
-          <a href="#schedules" onClick={closeMenu}>Employee Schedules</a>
-          <a href="#visitors" onClick={closeMenu}>Visitor Records</a>
-        </nav>
-
-        <div className="admin-orders-user">
-          <div className="admin-orders-avatar">A</div>
-
-          <div>
-            <strong>Admin</strong>
-            <span>Administrator</span>
-          </div>
-        </div>
-
-        <button className="admin-orders-signout" type="button" onClick={logOut}>
-          Sign out
-        </button>
-      </aside>
+      <AdminSidebar active="/admin/wholesale" />
 
       {/* Main content */}
       <main className="admin-orders-main">

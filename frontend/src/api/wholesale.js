@@ -66,6 +66,15 @@ export async function getInquiries(status) {
   return data.inquiries
 }
 
+// PATCH /api/wholesale/inquiries/:id with { status?, adminNote? }. Returns the updated inquiry.
+export async function updateInquiry(id, changes) {
+  const data = await requestJson(`/api/wholesale/inquiries/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+  })
+  return data.inquiry
+}
+
 // PATCH /api/wholesale/inquiries/:id. Returns the updated inquiry.
 export async function updateInquiryStatus(id, status) {
   const data = await requestJson(`/api/wholesale/inquiries/${id}`, {

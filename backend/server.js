@@ -36,6 +36,9 @@ app.use('/api/admin/products', require('./routes/adminProducts')); // admin prod
 app.use('/api/products', require('./routes/products')); // public shop catalog; wholesale prices only for approved accounts (SCRUM-89)
 app.use('/api/wholesale', require('./routes/wholesale')); // wholesale inquiry form and follow-up (SCRUM-91)
 app.use('/api', require('./routes/checkout')); // POST /api/cart/quote, POST /api/checkout (SCRUM-85, SCRUM-86)
+app.use('/api', require('./routes/popups')); // pop-up calendar, public and admin (SCRUM-23)
+app.use('/api', require('./routes/eventBookings')); // event booking requests and status (SCRUM-24)
+app.use('/api/admin/dashboard', require('./routes/adminDashboard')); // admin dashboard summary
 
 // Basic error handler
 app.use((err, req, res, next) => {

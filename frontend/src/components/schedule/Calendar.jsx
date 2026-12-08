@@ -1,9 +1,8 @@
 
-import { useState } from 'react'
-
-function Calendar({ weeklyEvents, onSelectEvent }) {
-  const [currentDate, setCurrentDate] = useState(new Date())
-
+// Month grid for the public pop-up schedule. Schedule.jsx owns the month and loads its
+// pop-ups from the API (GET /api/popups), so the calendar only draws what it is given.
+// Each event needs a `date` (YYYY-MM-DD) plus calendarName, area and time for the button.
+function Calendar({ events, currentDate, onChangeMonth, onSelectEvent, loading }) {
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
 
@@ -16,7 +15,12 @@ function Calendar({ weeklyEvents, onSelectEvent }) {
   })
 
   const changeMonth = (amount) => {
-    setCurrentDate(new Date(year, month + amount, 1))
+    onChangeMonth(new Date(year, month + amount, 1))
+  }
+
+  const eventsByDate = {}
+  for (const event of events) {
+    ;(eventsByDate[event.date] ||= []).push(event)
   }
 
   const calendarCells = []
@@ -28,11 +32,8 @@ function Calendar({ weeklyEvents, onSelectEvent }) {
   }
 
   for (let day = 1; day <= daysInMonth; day++) {
-    const date = new Date(year, month, day)
-
-    const dayEvents = weeklyEvents.filter(
-      (event) => event.weekday === date.getDay()
-    )
+    const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    const dayEvents = eventsByDate[isoDate] || []
 
     calendarCells.push(
       <div className="calendar-day" key={day}>
@@ -42,12 +43,7 @@ function Calendar({ weeklyEvents, onSelectEvent }) {
           <button
             className="calendar-event"
             key={event.id}
-            onClick={() =>
-              onSelectEvent({
-                ...event,
-                date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-              })
-            }
+            onClick={() => onSelectEvent(event)}
           >
             <span className="event-name">{event.calendarName}</span>
             <span className="event-area">{event.area}</span>
@@ -59,7 +55,7 @@ function Calendar({ weeklyEvents, onSelectEvent }) {
   }
 
   return (
-    <div className="calendar">
+    <div className="calendar" aria-busy={loading ? 'true' : undefined}>
       <div className="calendar-header">
         <button
           className="calendar-nav-button"

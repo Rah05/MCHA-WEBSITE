@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from 'react'
 import Header from '../components/Header'
-import { weeklyEvents } from '../data/weeklyEvents'
+import { getPopups } from '../api/popups'
+import { addDays, parseDay, timeRange, todayIso } from '../utils/dates'
 import { addToCart, getCart } from '../utils/cart'
 import { getProducts } from '../api/products'
 
@@ -13,36 +14,41 @@ function Home() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Get today's date
-  const today = new Date()
+  // Pop-ups for the next two weeks, from the admin Pop-ups & Calendar page (SCRUM-23).
+  const [popups, setPopups] = useState([])
 
-  // Get today's pop-up
-  const todayEvent = weeklyEvents.find(
-    (item) => item.weekday === today.getDay()
-  )
-
-  // Get the next 3 upcoming pop-ups
-  const upcomingEvents = []
-
-  for (let i = 0; i < 14 && upcomingEvents.length < 3; i++) {
-    const date = new Date(today)
-    date.setDate(today.getDate() + i)
-
-    const event = weeklyEvents.find(
-      (item) => item.weekday === date.getDay()
-    )
-
-    if (event) {
-      upcomingEvents.push({
-        ...event,
-        date: date.toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        }).toUpperCase(),
-      })
+  useEffect(() => {
+    let active = true
+    const today = todayIso()
+    getPopups(today, addDays(today, 13))
+      .then((list) => active && setPopups(list))
+      .catch(() => active && setPopups([]))
+    return () => {
+      active = false
     }
-  }
+  }, [])
+
+  const toEvent = (popup) => ({
+    ...popup,
+    calendarName: popup.shortName,
+    time: timeRange(popup.startTime, popup.endTime),
+  })
+
+  // Today's pop-up
+  const todayPopup = popups.find((popup) => popup.date === todayIso())
+  const todayEvent = todayPopup ? toEvent(todayPopup) : null
+
+  // The next 3 upcoming pop-ups
+  const upcomingEvents = popups.slice(0, 3).map((popup) => ({
+    ...toEvent(popup),
+    date: parseDay(popup.date)
+      .toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      })
+      .toUpperCase(),
+  }))
 
   // Load featured products
   useEffect(() => {

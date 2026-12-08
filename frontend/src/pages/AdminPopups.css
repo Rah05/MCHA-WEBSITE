@@ -1,0 +1,373 @@
+/* Pop-ups & Calendar admin page. Uses the layout and colors of AdminOrders.css. */
+.popup-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.popup-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.popup-secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 12px 18px;
+  border: 1px solid #c9cdbf;
+  border-radius: 6px;
+  background: transparent;
+  color: #244b3a;
+  font-size: 12px;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.popup-secondary:hover {
+  background: #ebeadf;
+}
+
+.popup-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 180px));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.popup-stats div {
+  padding: 16px 18px;
+  border: 1px solid #e4e2d5;
+  border-radius: 10px;
+  background: #fffdf7;
+}
+
+.popup-stats small {
+  display: block;
+  color: #7b8b7e;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+}
+
+.popup-stats strong {
+  display: block;
+  margin-top: 6px;
+  font-family: Georgia, serif;
+  font-size: 28px;
+  font-weight: normal;
+}
+
+.admin-orders-toolbar select {
+  padding: 12px 14px;
+  border: 1px solid #dedfd5;
+  border-radius: 6px;
+  background: #fff;
+  color: #26372e;
+  font-size: 13px;
+}
+
+.popup-count,
+.popup-optional {
+  color: #748077;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.popup-empty {
+  padding: 30px;
+  border: 1px dashed #d6d5c8;
+  border-radius: 10px;
+  color: #748077;
+  text-align: center;
+}
+
+.popup-day h2 {
+  margin: 22px 0 10px;
+  color: #203b30;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: normal;
+}
+
+.popup-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+  padding: 14px 18px;
+  border: 1px solid #e4e2d5;
+  border-radius: 10px;
+  background: #fffdf7;
+}
+
+.popup-row.cancelled {
+  opacity: 0.7;
+}
+
+.popup-row.cancelled .popup-row-info strong {
+  text-decoration: line-through;
+}
+
+.popup-row-time {
+  color: #244b3a;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.popup-row-info strong,
+.popup-row-info span {
+  display: block;
+}
+
+.popup-row-info strong {
+  color: #203b30;
+  font-size: 14px;
+}
+
+.popup-row-info span {
+  margin-top: 3px;
+  color: #748077;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.popup-status {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.popup-status.scheduled {
+  background: #e0eee4;
+  color: #326c4c;
+}
+
+.popup-status.cancelled {
+  background: #f7e6e2;
+  color: #a14d42;
+}
+
+.popup-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.popup-row-actions button {
+  padding: 8px 12px;
+  border: 1px solid #d6d8cc;
+  border-radius: 6px;
+  background: #fff;
+  color: #244b3a;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.popup-row-actions button:hover {
+  background: #f0efe6;
+}
+
+.popup-row-actions button.danger {
+  color: #a14d42;
+}
+
+.popup-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #e0eee4;
+  color: #326c4c;
+  font-size: 13px;
+}
+
+.popup-notice button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.popup-error {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #f7e6e2;
+  color: #a14d42;
+  font-size: 13px;
+}
+
+/* Modal */
+.popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 32, 25, 0.45);
+  overflow-y: auto;
+}
+
+.popup-modal {
+  position: relative;
+  width: min(640px, 100%);
+  padding: 28px 30px;
+  border-radius: 12px;
+  background: #fffdf7;
+  color: #203b30;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+  font-family: Arial, sans-serif;
+}
+
+.popup-modal h2 {
+  margin: 0 0 18px;
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: normal;
+}
+
+.popup-confirm {
+  width: min(480px, 100%);
+}
+
+.popup-confirm p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.popup-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  border: none;
+  background: transparent;
+  color: #748077;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.popup-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.popup-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #405641;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.popup-form-grid .full {
+  grid-column: 1 / -1;
+}
+
+.popup-form-grid input,
+.popup-form-grid textarea {
+  padding: 10px 12px;
+  border: 1px solid #dedfd5;
+  border-radius: 6px;
+  background: #fff;
+  color: #26372e;
+  font: inherit;
+  font-weight: normal;
+}
+
+.popup-form-grid input:disabled {
+  background: #f0efe6;
+}
+
+.popup-repeat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.popup-form-grid .popup-check,
+.popup-form-grid .popup-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.popup-inline input {
+  width: 70px;
+}
+
+.popup-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.popup-danger {
+  padding: 12px 16px;
+  border: 1px solid #d8b2aa;
+  border-radius: 6px;
+  background: #fff;
+  color: #a14d42;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.popup-danger.solid {
+  border-color: #a14d42;
+  background: #a14d42;
+  color: #fff;
+}
+
+.popup-modal button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 800px) {
+  .popup-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .popup-row-time {
+    grid-column: 1 / -1;
+  }
+
+  .popup-row-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .popup-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .popup-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .popup-modal {
+    padding: 22px 18px;
+  }
+}
+
+.popup-modal-actions .save-order-button {
+  width: auto;
+  margin-top: 0;
+  padding: 12px 22px;
+}
