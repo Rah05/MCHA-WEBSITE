@@ -14,6 +14,8 @@ import AdminWholesale from './pages/AdminWholesale'
 import Rewards from './pages/Rewards'
 import Profile from './pages/Profile'
 import AdminProducts from './pages/AdminProducts'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminPopups from './pages/AdminPopups'
 import AdminOrders from './pages/AdminOrders'
 import EventRequests from './pages/EventRequests'
 import EventBooking from './pages/EventBooking'
@@ -32,6 +34,8 @@ function App() {
 
   // Identify pages that need a signed-in admin or staff member.
   const isAdminPage =
+    path === '/admin' ||
+    path === '/admin/popups' ||
     path === '/admin/products' ||
     path === '/admin/orders' ||
     path === '/admin/events' ||
@@ -66,6 +70,8 @@ function App() {
   if (path === '/orders') return <OrderHistory />
   if (path.startsWith('/orders/')) return <OrderDetail />
 
+  if (path === '/admin') return <AdminDashboard />
+  if (path === '/admin/popups') return <AdminPopups />
   if (path === '/admin/products') return <AdminProducts />
   if (path === '/admin/orders') return <AdminOrders />
   if (path === '/admin/events') return <EventRequests />

@@ -1,362 +1,317 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import AdminSidebar from '../components/AdminSidebar';
+import { getAdminBookings, updateBooking } from '../api/eventBookings';
+import { longDate, shortDate, todayIso } from '../utils/dates';
+import './AdminOrders.css';
 import './EventRequests.css';
 
-const initialRequests = [
-{
-id: 1,
-name: 'Lee & Park Wedding',
-email: 'lee@example.com',
-date: '2026-11-14',
-guests: 120,
-type: 'Wedding',
-details: 'Matcha bar for wedding guests',
-status: 'Pending'
-},
-{
-id: 2,
-name: 'Intel Sacramento',
-email: 'events@example.com',
-date: '2026-11-18',
-guests: 40,
-type: 'Corporate',
-details: 'Tea tasting for employees',
-status: 'Pending'
-},
-{
-id: 3,
-name: 'Ortiz Birthday',
-email: 'ortiz@example.com',
-date: '2026-11-25',
-guests: 25,
-type: 'Birthday',
-details: 'Matcha drinks and desserts',
-status: 'Pending'
-}
-];
+// Admin review of event booking requests (SCRUM-72, with real data from SCRUM-70).
+// Requests come from the customer form at /events/book. Approving or declining here is
+// what the customer sees when they check their request (SCRUM-71).
 
-const emptyForm = {
-name: '',
-email: '',
-date: '',
-guests: '',
-type: 'Wedding',
-details: ''
+const STATUS_LABELS = { pending: 'Pending', approved: 'Approved', declined: 'Declined' };
+const WHEN = {
+  upcoming: 'Upcoming events',
+  past: 'Past events',
+  all: 'All dates',
 };
 
 function EventRequests() {
-const [requests, setRequests] = useState(initialRequests);
-const [filter, setFilter] = useState('All');
-const [showForm, setShowForm] = useState(false);
-const [form, setForm] = useState(emptyForm);
-const [selectedRequest, setSelectedRequest] = useState(null);
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState('');
 
-const filteredRequests = requests.filter(
-(request) => filter === 'All' || request.status === filter
-);
+  const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
+  const [when, setWhen] = useState('upcoming');
+  const [eventType, setEventType] = useState('All');
 
-const updateStatus = (id, status) => {
-setRequests((current) =>
-current.map((request) =>
-request.id === id ? { ...request, status } : request
-)
-);
-};
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
 
-const submitRequest = (event) => {
-event.preventDefault();
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      setRequests(await getAdminBookings());
+    } catch (err) {
+      if (err.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      setLoadError(err.message || 'Could not load event requests.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-const newRequest = {
-...form,
-id: Date.now(),
-guests: Number(form.guests),
-status: 'Pending'
-};
+  useEffect(() => {
+    load();
+  }, [load]);
 
-setRequests((current) => [newRequest, ...current]);
-setForm(emptyForm);
-setShowForm(false);
-};
+  const today = todayIso();
+  const types = useMemo(() => [...new Set(requests.map((r) => r.eventType))].sort(), [requests]);
 
-const pending = requests.filter((r) => r.status === 'Pending').length;
-const approved = requests.filter((r) => r.status === 'Approved').length;
-const declined = requests.filter((r) => r.status === 'Declined').length;
+  // Everything except the status buttons, so the counts on those buttons follow the other filters.
+  const matching = useMemo(() => {
+    const text = search.trim().toLowerCase();
+    return requests.filter((r) => {
+      const matchesText =
+        !text ||
+        [r.contactName, r.email, r.reference, r.eventType, r.location || '', r.details || '']
+          .some((value) => value.toLowerCase().includes(text));
+      const matchesWhen =
+        when === 'all' || (when === 'upcoming' ? r.eventDate >= today : r.eventDate < today);
+      const matchesType = eventType === 'All' || r.eventType === eventType;
+      return matchesText && matchesWhen && matchesType;
+    });
+  }, [requests, search, when, eventType, today]);
 
-return (
-<div className="event-layout">
-<aside className="event-sidebar">
-<div className="event-logo">
-M.CHA <span>ADMIN</span>
-</div>
+  const filteredRequests = matching.filter(
+    (request) => filter === 'All' || STATUS_LABELS[request.status] === filter
+  );
 
-<nav>
-<div>Dashboard</div>
-<div>Products & Pricing</div>
-<div>Wholesale</div>
-<div>Pop-ups & Calendar</div>
-<div className="active">Event Requests</div>
-<div>Orders & Inquiries</div>
-<div>Employee Schedules</div>
-<div>Visitor Records</div>
-</nav>
+  const count = (status) => matching.filter((r) => r.status === status).length;
 
-<div className="event-profile">M.CHA Administration</div>
-</aside>
+  function replace(saved) {
+    setRequests((current) => current.map((r) => (r.id === saved.id ? saved : r)));
+    if (selectedRequest?.id === saved.id) setSelectedRequest(saved);
+  }
 
-<main className="event-main">
-<header className="event-header">
-<div>
-<h1>Event Booking Requests</h1>
-<p>Review and manage private event inquiries.</p>
-</div>
+  async function updateStatus(request, status) {
+    try {
+      const saved = await updateBooking(request.id, { status });
+      replace(saved);
+      setNotice(`${STATUS_LABELS[status]} ${saved.contactName}'s request (${saved.reference}).`);
+    } catch (err) {
+      setNotice(err.message || 'Could not update the request.');
+    }
+  }
 
-<button
-className="event-primary"
-onClick={() => setShowForm(true)}
->
-+ NEW REQUEST
-</button>
-</header>
+  function openDetails(request) {
+    setSelectedRequest(request);
+    setNote(request.adminNote || '');
+  }
 
-<section className="event-stats">
-<div className="event-stat">
-<small>TOTAL REQUESTS</small>
-<h2>{requests.length}</h2>
-</div>
+  async function saveNote() {
+    setSaving(true);
+    try {
+      const saved = await updateBooking(selectedRequest.id, { adminNote: note });
+      replace(saved);
+      setNotice('Note saved.');
+    } catch (err) {
+      setNotice(err.message || 'Could not save the note.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
-<div className="event-stat">
-<small>PENDING</small>
-<h2>{pending}</h2>
-</div>
+  function clearFilters() {
+    setSearch('');
+    setFilter('All');
+    setWhen('upcoming');
+    setEventType('All');
+  }
 
-<div className="event-stat">
-<small>APPROVED</small>
-<h2>{approved}</h2>
-</div>
+  return (
+    <div className="admin-orders-layout event-requests-page">
+      <AdminSidebar active="/admin/events" />
 
-<div className="event-stat">
-<small>DECLINED</small>
-<h2>{declined}</h2>
-</div>
-</section>
+      <main className="admin-orders-main">
+        <header className="event-header">
+          <div>
+            <h1>Event Booking Requests</h1>
+            <p>Review and answer private event requests from the booking form.</p>
+          </div>
 
-<section className="event-panel">
-<div className="event-panel-header">
-<h2>Incoming Requests</h2>
+          <a className="event-primary" href="/events/book" target="_blank" rel="noreferrer">
+            VIEW BOOKING FORM ↗
+          </a>
+        </header>
 
-<div className="event-filters">
-{['All', 'Pending', 'Approved', 'Declined'].map((item) => (
-<button
-key={item}
-className={filter === item ? 'selected' : ''}
-onClick={() => setFilter(item)}
->
-{item}
-</button>
-))}
-</div>
-</div>
+        <section className="event-stats">
+          <div className="event-stat">
+            <small>REQUESTS SHOWN</small>
+            <h2>{matching.length}</h2>
+          </div>
 
-<div className="event-request-list">
-{filteredRequests.length === 0 && (
-<p>No requests found.</p>
-)}
+          <div className="event-stat">
+            <small>PENDING</small>
+            <h2>{count('pending')}</h2>
+          </div>
 
-{filteredRequests.map((request) => (
-<article className="event-request" key={request.id}>
-<div className="event-request-info">
-<h3>{request.name}</h3>
+          <div className="event-stat">
+            <small>APPROVED</small>
+            <h2>{count('approved')}</h2>
+          </div>
 
-<p>
-{request.date} · {request.guests} guests · {request.type}
-</p>
+          <div className="event-stat">
+            <small>DECLINED</small>
+            <h2>{count('declined')}</h2>
+          </div>
+        </section>
 
-<p>{request.details}</p>
+        <div className="admin-orders-toolbar">
+          <input
+            type="search"
+            placeholder="Search by name, email, reference or location"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search event requests"
+          />
+          <select value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Event date">
+            {Object.entries(WHEN).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select value={eventType} onChange={(e) => setEventType(e.target.value)} aria-label="Event type">
+            <option value="All">All event types</option>
+            {types.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={clearFilters}>
+            Clear Filters
+          </button>
+        </div>
 
-<span
-className={`event-status ${request.status.toLowerCase()}`}
->
-{request.status}
-</span>
-</div>
+        {notice && (
+          <p className="event-notice" role="status">
+            {notice}
+            <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">
+              ×
+            </button>
+          </p>
+        )}
 
-<div className="event-actions">
-{request.status === 'Pending' && (
-<>
-<button
-className="event-approve"
-onClick={() => updateStatus(request.id, 'Approved')}
->
-APPROVE
-</button>
+        <section className="event-panel">
+          <div className="event-panel-header">
+            <h2>Incoming Requests</h2>
 
-<button
-className="event-decline"
-onClick={() => updateStatus(request.id, 'Declined')}
->
-DECLINE
-</button>
-</>
-)}
+            <div className="event-filters">
+              {['All', 'Pending', 'Approved', 'Declined'].map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={filter === item ? 'selected' : ''}
+                  onClick={() => setFilter(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
 
-<button
-className="event-reply"
-onClick={() => setSelectedRequest(request)}
->
-DETAILS / REPLY
-</button>
-</div>
-</article>
-))}
-</div>
-</section>
-</main>
+          <div className="event-request-list">
+            {loading && <p>Loading…</p>}
+            {loadError && (
+              <p className="event-error" role="alert">
+                {loadError}
+              </p>
+            )}
+            {!loading && !loadError && filteredRequests.length === 0 && <p>No requests found.</p>}
 
-{showForm && (
-<div className="event-overlay">
-<div className="event-modal">
-<button
-className="event-close"
-onClick={() => setShowForm(false)}
->
-×
-</button>
+            {filteredRequests.map((request) => (
+              <article className="event-request" key={request.id}>
+                <div className="event-request-info">
+                  <h3>
+                    {request.contactName} · {request.eventType}
+                  </h3>
 
-<small>EVENT MANAGEMENT</small>
-<h2>New event booking request</h2>
+                  <p>
+                    {shortDate(request.eventDate)} · {request.guests} guests
+                    {request.location ? ` · ${request.location}` : ''} · Ref {request.reference}
+                  </p>
 
-<form onSubmit={submitRequest}>
-<label>
-Event name
-<input
-required
-value={form.name}
-onChange={(e) =>
-setForm({ ...form, name: e.target.value })
-}
-/>
-</label>
+                  {request.details && <p>{request.details}</p>}
 
-<label>
-Contact email
-<input
-type="email"
-required
-value={form.email}
-onChange={(e) =>
-setForm({ ...form, email: e.target.value })
-}
-/>
-</label>
+                  <span className={`event-status ${request.status}`}>{STATUS_LABELS[request.status]}</span>
+                </div>
 
-<div className="event-form-row">
-<label>
-Event date
-<input
-type="date"
-required
-value={form.date}
-onChange={(e) =>
-setForm({ ...form, date: e.target.value })
-}
-/>
-</label>
+                <div className="event-actions">
+                  {request.status !== 'approved' && (
+                    <button type="button" className="event-approve" onClick={() => updateStatus(request, 'approved')}>
+                      APPROVE
+                    </button>
+                  )}
 
-<label>
-Number of guests
-<input
-type="number"
-min="1"
-required
-value={form.guests}
-onChange={(e) =>
-setForm({ ...form, guests: e.target.value })
-}
-/>
-</label>
-</div>
+                  {request.status !== 'declined' && (
+                    <button type="button" className="event-decline" onClick={() => updateStatus(request, 'declined')}>
+                      DECLINE
+                    </button>
+                  )}
 
-<label>
-Event type
-<select
-value={form.type}
-onChange={(e) =>
-setForm({ ...form, type: e.target.value })
-}
->
-<option>Wedding</option>
-<option>Corporate</option>
-<option>Birthday</option>
-<option>Private Event</option>
-<option>Other</option>
-</select>
-</label>
+                  <button type="button" className="event-reply" onClick={() => openDetails(request)}>
+                    DETAILS / REPLY
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
 
-<label>
-Event details
-<textarea
-rows="4"
-value={form.details}
-onChange={(e) =>
-setForm({ ...form, details: e.target.value })
-}
-/>
-</label>
+      {selectedRequest && (
+        <div className="event-overlay" onClick={() => setSelectedRequest(null)}>
+          <div
+            className="event-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-details-title"
+          >
+            <button type="button" className="event-close" onClick={() => setSelectedRequest(null)} aria-label="Close">
+              ×
+            </button>
 
-<div className="event-modal-actions">
-<button
-type="button"
-onClick={() => setShowForm(false)}
->
-CANCEL
-</button>
+            <small>BOOKING {selectedRequest.reference}</small>
+            <h2 id="event-details-title">{selectedRequest.contactName}</h2>
 
-<button type="submit" className="event-primary">
-SUBMIT REQUEST
-</button>
-</div>
-</form>
-</div>
-</div>
-)}
+            <p>
+              <strong>Status:</strong>{' '}
+              <span className={`event-status ${selectedRequest.status}`}>{STATUS_LABELS[selectedRequest.status]}</span>
+            </p>
+            <p><strong>Email:</strong> {selectedRequest.email}</p>
+            {selectedRequest.phone && <p><strong>Phone:</strong> {selectedRequest.phone}</p>}
+            <p><strong>Date:</strong> {longDate(selectedRequest.eventDate)}</p>
+            <p><strong>Guests:</strong> {selectedRequest.guests}</p>
+            <p><strong>Type:</strong> {selectedRequest.eventType}</p>
+            {selectedRequest.location && <p><strong>Location:</strong> {selectedRequest.location}</p>}
+            <p className="event-details-text"><strong>Details:</strong> {selectedRequest.details || '—'}</p>
+            <p>
+              <strong>Received:</strong> {new Date(selectedRequest.createdAt).toLocaleString('en-US')}
+            </p>
 
-{selectedRequest && (
-<div className="event-overlay">
-<div className="event-modal">
-<button
-className="event-close"
-onClick={() => setSelectedRequest(null)}
->
-×
-</button>
+            <label>
+              Internal note (the customer never sees this)
+              <textarea rows="3" maxLength={5000} value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
 
-<small>BOOKING DETAILS</small>
-<h2>{selectedRequest.name}</h2>
+            <div className="event-modal-actions">
+              <button type="button" onClick={saveNote} disabled={saving || note === (selectedRequest.adminNote || '')}>
+                {saving ? 'SAVING…' : 'SAVE NOTE'}
+              </button>
 
-<p><strong>Email:</strong> {selectedRequest.email}</p>
-<p><strong>Date:</strong> {selectedRequest.date}</p>
-<p><strong>Guests:</strong> {selectedRequest.guests}</p>
-<p><strong>Type:</strong> {selectedRequest.type}</p>
-<p><strong>Details:</strong> {selectedRequest.details}</p>
-
-<div className="event-modal-actions">
-<button onClick={() => setSelectedRequest(null)}>
-CLOSE
-</button>
-
-<a
-className="event-primary event-email-link"
-href={`mailto:${selectedRequest.email}?subject=${encodeURIComponent(
-`M.CHA Event Inquiry: ${selectedRequest.name}`
-)}`}
->
-REPLY BY EMAIL
-</a>
-</div>
-</div>
-</div>
-)}
-</div>
-);
+              <a
+                className="event-primary event-email-link"
+                href={`mailto:${selectedRequest.email}?subject=${encodeURIComponent(
+                  `M.CHA event request ${selectedRequest.reference}`
+                )}`}
+              >
+                REPLY BY EMAIL
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default EventRequests;

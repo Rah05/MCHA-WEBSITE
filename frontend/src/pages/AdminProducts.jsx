@@ -105,14 +105,13 @@ function AdminProducts() {
         </div>
 
         <nav className="admin-nav">
-          <a href="#dashboard">Dashboard</a>
-          <a href="#products" className="active">Products & Pricing</a>
-          <a href="#wholesale">Wholesale</a>
-          <a href="#popups">Pop-ups & Calendar</a>
-          <a href="#events">Event Requests</a>
+          <a href="/admin">Dashboard</a>
+          <a href="/admin/products" className="active">Products & Pricing</a>
+          <a href="/admin/wholesale">Wholesale</a>
+          <a href="/admin/popups">Pop-ups & Calendar</a>
+          <a href="/admin/events">Event Requests</a>
           <a href="/admin/orders">Orders & Inquiries</a>
           <a href="/admin/schedules">Employee Schedules</a>
-          <a href="#visitors">Visitor Records</a>
         </nav>
 
         <div className="admin-user">

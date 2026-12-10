@@ -1188,3 +1188,19 @@
   background: #f7e6e2;
   color: #a14d42;
 }
+
+/* Event booking statuses (same as the Event Requests page) */
+.inquiry-status.approved {
+  background: #e0eee4;
+  color: #326c4c;
+}
+
+.inquiry-status.declined {
+  background: #f7e6e2;
+  color: #a14d42;
+}
+
+.save-order-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -319,3 +319,15 @@
     height: 200px;
   }
 }
+
+/* Loading problems and empty months (pop-ups now come from the API) */
+.schedule-message {
+  margin: 0 auto 18px;
+  max-width: 640px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fffdf7;
+  color: #5b6b55;
+  font-size: 14px;
+  text-align: center;
+}

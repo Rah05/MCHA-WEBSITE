@@ -50,7 +50,7 @@ function Header() {
           <a href="/orders" onClick={() => setMenuOpen(false)}>My ORDERS</a>
         )}
         {isAdmin && (
-          <a href="/admin/orders" onClick={() => setMenuOpen(false)}>
+          <a href="/admin" onClick={() => setMenuOpen(false)}>
             ADMIN DASHBOARD
           </a>
         )}

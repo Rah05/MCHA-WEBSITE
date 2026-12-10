@@ -1,6 +1,9 @@
 
 import { useEffect, useState } from 'react'
-import { logOut } from '../api/auth'
+import AdminSidebar from '../components/AdminSidebar'
+import { getInquiries, updateInquiry } from '../api/wholesale'
+import { getAdminBookings, updateBooking } from '../api/eventBookings'
+import { longDate } from '../utils/dates'
 import {
   getAdminOrders,
   getAdminOrderById,
@@ -8,86 +11,62 @@ import {
 } from '../api/adminOrders'
 import './AdminOrders.css'
 
-const sampleInquiries = [
-  {
-    id: 'I-1001',
-    initials: 'HS',
-    name: 'Hana Sato',
-    email: 'hana@example.com',
-    message:
-      'Do you sell matcha in bulk for cafés? I am interested in learning about your wholesale options.',
-    date: 'October 5, 2026',
-    status: 'New',
-    adminNote: '',
-  },
-  {
-    id: 'I-1002',
-    initials: 'JM',
-    name: 'Jordan Miles',
-    email: 'jordan@example.com',
-    message:
-      'Is the Yuzu soda coming back this fall? I really enjoyed it last time!',
-    date: 'October 5, 2026',
-    status: 'In Progress',
-    adminNote: 'Check with the team about the seasonal menu.',
-  },
-  {
-    id: 'I-1003',
-    initials: 'LB',
-    name: 'Leaf & Bean Co.',
-    email: 'hello@leafandbean.com',
-    message:
-      'Wholesale application follow-up. We would like to discuss placing a regular order for our café.',
-    date: 'October 4, 2026',
-    status: 'Done',
-    adminNote: 'Replied with wholesale information.',
-  },
-]
+// Wholesale inquiry statuses (backend) and their labels on this page.
+const INQUIRY_LABELS = { new: 'New', contacted: 'In Progress', closed: 'Done' }
+const INQUIRY_VALUES = Object.fromEntries(Object.entries(INQUIRY_LABELS).map(([value, label]) => [label, value]))
 
-const sampleBookings = [
-  {
-    id: 'E-1001',
-    name: 'Lee & Park Wedding',
-    customer: 'Emily Lee',
-    email: 'emily@example.com',
-    eventType: 'Wedding',
-    date: 'October 10, 2026',
-    location: 'Sacramento, CA',
-    guests: 120,
-    message:
-      'We would love to have a matcha latte bar at our wedding reception.',
-    status: 'Confirmed',
-    adminNote: 'Confirm setup time with the event team.',
-  },
-  {
-    id: 'E-1002',
-    name: 'Intel Sacramento',
-    customer: 'Michael Chen',
-    email: 'michael@example.com',
-    eventType: 'Corporate Event',
-    date: 'October 18, 2026',
-    location: 'Downtown Sacramento',
-    guests: 40,
-    message:
-      'We are planning a company event and would like to offer matcha drinks to our employees.',
-    status: 'Pending',
-    adminNote: '',
-  },
-  {
-    id: 'E-1003',
-    name: 'Ortiz Birthday',
-    customer: 'Sofia Ortiz',
-    email: 'sofia@example.com',
-    eventType: 'Private Party',
-    date: 'October 25, 2026',
-    location: 'Roseville, CA',
-    guests: 25,
-    message:
-      'Looking for a matcha drink catering option for a birthday party.',
-    status: 'Pending',
-    adminNote: '',
-  },
-]
+// Event booking statuses (backend) and their labels. Same as the Event Requests page.
+const BOOKING_LABELS = { pending: 'Pending', approved: 'Approved', declined: 'Declined' }
+const BOOKING_VALUES = Object.fromEntries(Object.entries(BOOKING_LABELS).map(([value, label]) => [label, value]))
+
+function initials(name) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
+}
+
+// GET /api/wholesale/inquiries row -> the shape this page shows.
+function mapInquiry(inquiry) {
+  const summary = `${inquiry.businessType} in ${inquiry.location}${
+    inquiry.monthlyVolume ? `, about ${inquiry.monthlyVolume}` : ''
+  }.${inquiry.wantsPricing ? ' Wants wholesale pricing.' : ''}`
+  return {
+    id: String(inquiry.id),
+    apiId: inquiry.id,
+    initials: initials(inquiry.contactName),
+    name: `${inquiry.contactName} · ${inquiry.businessName}`,
+    email: inquiry.email,
+    phone: inquiry.phone,
+    website: inquiry.website,
+    message: inquiry.message ? `${summary} ${inquiry.message}` : summary,
+    date: new Date(inquiry.createdAt).toLocaleString('en-US'),
+    status: INQUIRY_LABELS[inquiry.status] || inquiry.status,
+    adminNote: inquiry.adminNote || '',
+  }
+}
+
+// GET /api/admin/event-bookings row -> the shape this page shows.
+function mapBooking(booking) {
+  return {
+    id: String(booking.id),
+    apiId: booking.id,
+    reference: booking.reference,
+    name: `${booking.eventType} · ${booking.contactName}`,
+    customer: booking.contactName,
+    email: booking.email,
+    phone: booking.phone,
+    eventType: booking.eventType,
+    date: longDate(booking.eventDate),
+    location: booking.location || '—',
+    guests: booking.guests,
+    message: booking.details || '—',
+    status: BOOKING_LABELS[booking.status] || booking.status,
+    adminNote: booking.adminNote || '',
+  }
+}
 
 // Backend status values and their display labels
 const STATUS_LABELS = {
@@ -157,8 +136,6 @@ function mapOrderDetails(order) {
 }
 
 function AdminOrders() {
-  const [menuOpen, setMenuOpen] = useState(false)
-
   // Orders from the real backend
   const [orders, setOrders] = useState([])
   const [selectedOrderId, setSelectedOrderId] = useState(null)
@@ -177,30 +154,22 @@ function AdminOrders() {
   const [newStatus, setNewStatus] = useState('Pending')
   const [customerNote, setCustomerNote] = useState('')
 
-  // Inquiries (sample data)
-  const [inquiries, setInquiries] = useState(sampleInquiries)
-  const [selectedInquiryId, setSelectedInquiryId] = useState(
-    sampleInquiries[0].id
-  )
-  const [inquiryStatus, setInquiryStatus] = useState(
-    sampleInquiries[0].status
-  )
-  const [inquiryNote, setInquiryNote] = useState(
-    sampleInquiries[0].adminNote
-  )
+  // Wholesale inquiries (GET /api/wholesale/inquiries)
+  const [inquiries, setInquiries] = useState([])
+  const [inquiriesError, setInquiriesError] = useState('')
+  const [selectedInquiryId, setSelectedInquiryId] = useState(null)
+  const [inquiryStatus, setInquiryStatus] = useState('New')
+  const [inquiryNote, setInquiryNote] = useState('')
+  const [savingInquiry, setSavingInquiry] = useState(false)
   const [inquiryStatusFilter, setInquiryStatusFilter] = useState('All')
 
-  // Event bookings (sample data)
-  const [bookings, setBookings] = useState(sampleBookings)
-  const [selectedBookingId, setSelectedBookingId] = useState(
-    sampleBookings[0].id
-  )
-  const [bookingStatus, setBookingStatus] = useState(
-    sampleBookings[0].status
-  )
-  const [bookingNote, setBookingNote] = useState(
-    sampleBookings[0].adminNote
-  )
+  // Event booking requests (GET /api/admin/event-bookings)
+  const [bookings, setBookings] = useState([])
+  const [bookingsError, setBookingsError] = useState('')
+  const [selectedBookingId, setSelectedBookingId] = useState(null)
+  const [bookingStatus, setBookingStatus] = useState('Pending')
+  const [bookingNote, setBookingNote] = useState('')
+  const [savingBooking, setSavingBooking] = useState(false)
   const [bookingStatusFilter, setBookingStatusFilter] = useState('All')
 
   // Load real orders from the backend.
@@ -237,6 +206,23 @@ function AdminOrders() {
     }, 0)
 
     return () => clearTimeout(timer)
+  }, [])
+
+  // Load inquiries and event bookings once; the tabs filter them in the browser.
+  useEffect(() => {
+    let active = true
+
+    getInquiries()
+      .then((list) => active && setInquiries(list.map(mapInquiry)))
+      .catch((error) => active && setInquiriesError(error.message || 'Could not load inquiries.'))
+
+    getAdminBookings()
+      .then((list) => active && setBookings(list.map(mapBooking)))
+      .catch((error) => active && setBookingsError(error.message || 'Could not load event bookings.'))
+
+    return () => {
+      active = false
+    }
   }, [])
 
   // Load the full details whenever the selected order changes.
@@ -322,8 +308,9 @@ function AdminOrders() {
     const searchText = search.toLowerCase()
 
     const searchMatch =
-      booking.id.toLowerCase().includes(searchText) ||
+      booking.reference.toLowerCase().includes(searchText) ||
       booking.name.toLowerCase().includes(searchText) ||
+      booking.location.toLowerCase().includes(searchText) ||
       booking.customer.toLowerCase().includes(searchText) ||
       booking.email.toLowerCase().includes(searchText) ||
       booking.eventType.toLowerCase().includes(searchText)
@@ -504,23 +491,33 @@ function AdminOrders() {
     setInquiryNote(inquiry.adminNote)
   }
 
-  // Save inquiry (sample data only).
-  function saveInquiry() {
+  // Save inquiry status and note to the backend.
+  async function saveInquiry() {
     if (!selectedInquiry) return
 
-    setInquiries((currentInquiries) =>
-      currentInquiries.map((inquiry) =>
-        inquiry.id === selectedInquiry.id
-          ? {
-              ...inquiry,
-              status: inquiryStatus,
-              adminNote: inquiryNote,
-            }
-          : inquiry
-      )
-    )
+    setSavingInquiry(true)
 
-    alert('Inquiry updated (sample data only).')
+    try {
+      const saved = mapInquiry(
+        await updateInquiry(selectedInquiry.apiId, {
+          status: INQUIRY_VALUES[inquiryStatus],
+          adminNote: inquiryNote,
+        })
+      )
+
+      setInquiries((currentInquiries) =>
+        currentInquiries.map((inquiry) =>
+          inquiry.id === saved.id ? saved : inquiry
+        )
+      )
+      setInquiryStatus(saved.status)
+      setInquiryNote(saved.adminNote)
+      alert('Inquiry updated.')
+    } catch (error) {
+      alert(error.message || 'Could not update the inquiry.')
+    } finally {
+      setSavingInquiry(false)
+    }
   }
 
   // Select booking.
@@ -530,27 +527,33 @@ function AdminOrders() {
     setBookingNote(booking.adminNote)
   }
 
-  // Save booking (sample data only).
-  function saveBooking() {
+  // Save booking status and note to the backend.
+  async function saveBooking() {
     if (!selectedBooking) return
 
-    setBookings((currentBookings) =>
-      currentBookings.map((booking) =>
-        booking.id === selectedBooking.id
-          ? {
-              ...booking,
-              status: bookingStatus,
-              adminNote: bookingNote,
-            }
-          : booking
+    setSavingBooking(true)
+
+    try {
+      const saved = mapBooking(
+        await updateBooking(selectedBooking.apiId, {
+          status: BOOKING_VALUES[bookingStatus],
+          adminNote: bookingNote,
+        })
       )
-    )
 
-    alert('Event booking updated (sample data only).')
-  }
-
-  function closeMenu() {
-    setMenuOpen(false)
+      setBookings((currentBookings) =>
+        currentBookings.map((booking) =>
+          booking.id === saved.id ? saved : booking
+        )
+      )
+      setBookingStatus(saved.status)
+      setBookingNote(saved.adminNote)
+      alert('Event booking updated.')
+    } catch (error) {
+      alert(error.message || 'Could not update the event booking.')
+    } finally {
+      setSavingBooking(false)
+    }
   }
 
   const currentApiStatus = selectedOrder
@@ -563,65 +566,7 @@ function AdminOrders() {
 
   return (
     <div className="admin-orders-layout">
-      {/* Mobile header */}
-      <div className="admin-orders-mobile-header">
-        <span>M.CHA</span>
-
-        <button
-          type="button"
-          aria-label="Toggle navigation"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          {menuOpen ? '×' : '☰'}
-        </button>
-      </div>
-
-      {/* Sidebar */}
-      <aside
-        className={`admin-orders-sidebar ${menuOpen ? 'menu-open' : ''}`}
-      >
-        <div className="admin-orders-brand">
-          <div className="admin-orders-brand-name">M.CHA</div>
-          <span>ADMIN</span>
-        </div>
-
-        <nav className="admin-orders-nav">
-          <a href="#dashboard" onClick={closeMenu}>Dashboard</a>
-          <a href="/admin/products" onClick={closeMenu}>Products & Pricing</a>
-          <a href="#wholesale" onClick={closeMenu}>Wholesale</a>
-          <a href="#calendar" onClick={closeMenu}>Pop-ups & Calendar</a>
-          <a href="#events" onClick={closeMenu}>Event Requests</a>
-
-          <a
-            className="active"
-            href="/admin/orders"
-            onClick={closeMenu}
-          >
-            Orders & Inquiries
-          </a>
-
-          <a href="/admin/schedules" onClick={closeMenu}>Employee Schedules</a>
-          <a href="#visitors" onClick={closeMenu}>Visitor Records</a>
-        </nav>
-
-        <div className="admin-orders-user">
-          <div className="admin-orders-avatar">A</div>
-
-          <div>
-            <strong>Admin</strong>
-            <span>Administrator</span>
-          </div>
-        </div>
-
-        <button
-          className="admin-orders-signout"
-          type="button"
-          onClick={logOut}
-        >
-          Sign out
-        </button>
-      </aside>
+      <AdminSidebar active="/admin/orders" />
 
       {/* Main content */}
       <main className="admin-orders-main">
@@ -643,9 +588,9 @@ function AdminOrders() {
             type="search"
             placeholder={
               activeTab === 'Inquiries'
-                ? 'Search by name, email or message'
+                ? 'Search by name, business, email or message'
                 : activeTab === 'Event bookings'
-                  ? 'Search by event, customer or email'
+                  ? 'Search by event, customer, email or reference'
                   : 'Search by name or order #'
             }
             value={search}
@@ -730,9 +675,8 @@ function AdminOrders() {
               >
                 <option value="All">All Statuses</option>
                 <option value="Pending">Pending</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Completed">Completed</option>
-                <option value="Cancelled">Cancelled</option>
+                <option value="Approved">Approved</option>
+                <option value="Declined">Declined</option>
               </select>
 
               <button
@@ -1074,7 +1018,9 @@ function AdminOrders() {
                 </button>
               ))}
 
-              {filteredInquiries.length === 0 && (
+              {inquiriesError && <p role="alert">{inquiriesError}</p>}
+
+              {!inquiriesError && filteredInquiries.length === 0 && (
                 <p>No inquiries found.</p>
               )}
             </section>
@@ -1083,8 +1029,8 @@ function AdminOrders() {
               <section className="admin-inquiry-detail">
                 <div className="admin-order-detail-top">
                   <div>
-                    <p>INQUIRY DETAILS</p>
-                    <h2>{selectedInquiry.id}</h2>
+                    <p>WHOLESALE INQUIRY</p>
+                    <h2>#{selectedInquiry.id}</h2>
                   </div>
 
                   <span
@@ -1098,7 +1044,11 @@ function AdminOrders() {
 
                 <div className="admin-order-customer">
                   <h3>{selectedInquiry.name}</h3>
-                  <p>{selectedInquiry.email}</p>
+                  <p>
+                    <a href={`mailto:${selectedInquiry.email}`}>{selectedInquiry.email}</a>
+                  </p>
+                  {selectedInquiry.phone && <p>{selectedInquiry.phone}</p>}
+                  {selectedInquiry.website && <p>{selectedInquiry.website}</p>}
                   <p>{selectedInquiry.date}</p>
                 </div>
 
@@ -1120,7 +1070,7 @@ function AdminOrders() {
                   <option value="Done">Done</option>
                 </select>
 
-                <label htmlFor="inquiry-note">Admin Notes</label>
+                <label htmlFor="inquiry-note">Admin Notes (only the team sees these)</label>
 
                 <textarea
                   id="inquiry-note"
@@ -1134,8 +1084,9 @@ function AdminOrders() {
                   className="save-order-button"
                   type="button"
                   onClick={saveInquiry}
+                  disabled={savingInquiry}
                 >
-                  Save Changes
+                  {savingInquiry ? 'Saving…' : 'Save Changes'}
                 </button>
               </section>
             )}
@@ -1179,7 +1130,9 @@ function AdminOrders() {
                 </button>
               ))}
 
-              {filteredBookings.length === 0 && (
+              {bookingsError && <p role="alert">{bookingsError}</p>}
+
+              {!bookingsError && filteredBookings.length === 0 && (
                 <p>No event bookings found.</p>
               )}
             </section>
@@ -1189,7 +1142,7 @@ function AdminOrders() {
                 <div className="admin-order-detail-top">
                   <div>
                     <p>EVENT BOOKING DETAILS</p>
-                    <h2>{selectedBooking.id}</h2>
+                    <h2>{selectedBooking.reference}</h2>
                   </div>
 
                   <span
@@ -1202,7 +1155,10 @@ function AdminOrders() {
                 <div className="admin-order-customer">
                   <h3>{selectedBooking.name}</h3>
                   <p>{selectedBooking.customer}</p>
-                  <p>{selectedBooking.email}</p>
+                  <p>
+                    <a href={`mailto:${selectedBooking.email}`}>{selectedBooking.email}</a>
+                  </p>
+                  {selectedBooking.phone && <p>{selectedBooking.phone}</p>}
                 </div>
 
                 <h3>Event Information</h3>
@@ -1243,12 +1199,11 @@ function AdminOrders() {
                   onChange={(event) => setBookingStatus(event.target.value)}
                 >
                   <option value="Pending">Pending</option>
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Cancelled">Cancelled</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Declined">Declined</option>
                 </select>
 
-                <label htmlFor="booking-note">Internal Note</label>
+                <label htmlFor="booking-note">Internal Note (the customer never sees this)</label>
 
                 <textarea
                   id="booking-note"
@@ -1262,8 +1217,9 @@ function AdminOrders() {
                   className="save-order-button"
                   type="button"
                   onClick={saveBooking}
+                  disabled={savingBooking}
                 >
-                  Save Changes
+                  {savingBooking ? 'Saving…' : 'Save Changes'}
                 </button>
               </section>
             )}
@@ -1271,7 +1227,7 @@ function AdminOrders() {
         ) : (
           <div className="admin-orders-placeholder">
             <h2>{activeTab}</h2>
-            <p>This section is a preview only for SCRUM-105.</p>
+            <p>Choose a tab above.</p>
           </div>
         )}
       </main>

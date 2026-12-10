@@ -208,7 +208,7 @@ function Profile() {
               </a>
             )}
             {isAdmin && (
-              <a href="/admin/orders" className="profile-link">
+              <a href="/admin" className="profile-link">
                 <strong>Admin dashboard</strong>
                 <span>Orders, products and wholesale</span>
               </a>
