@@ -1,10 +1,10 @@
-
 import { useEffect, useState } from 'react'
 import Header from '../components/Header'
 import { getPopups } from '../api/popups'
 import { addDays, parseDay, timeRange, todayIso } from '../utils/dates'
 import { addToCart, getCart } from '../utils/cart'
 import { getProducts } from '../api/products'
+import HomePhotos from '../components/HomePhotos'
 
 function Home() {
   // Product and cart states
@@ -150,10 +150,18 @@ function Home() {
           <a href="/schedule">FIND A POP-UP</a>
         </div>
       </main>
+   
+      <HomePhotos />
 
       {/* Today's Pop-Up Section */}
       <section className="today-banner">
+        
         <div className="today-content">
+          <img className="home-popup-photo"
+            src="/images/mcha-stand-portrait.jpg"
+            alt="A person standing beside the M.CHA mobile stand"
+            loading="lazy"
+          />
           <p className="today-label">
             FIND YOUR DAILY RITUAL
           </p>

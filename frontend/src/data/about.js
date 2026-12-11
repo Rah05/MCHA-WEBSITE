@@ -29,7 +29,10 @@ export const ABOUT_STORY = [
     id: 'mcha-stand',
     title: 'What is M.CHA Stand',
     text: 'M.CHA Stand is a matcha pop-up company rooted in Japanese craftsmanship and atmosphere, expanding from California to the world.',
-    image: null, // TODO: client photo (old one is .heic)
+    image: {
+      src: '/images/mcha-stand-portrait.jpg',
+      alt: 'A portrait beside the M.CHA mobile stand',
+    },
     action: { label: 'FIND A POP-UP', href: '/schedule' },
   },
   {
