@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="2390" height="1656" alt="mcha-logo" src="https://github.com/user-attachments/assets/75605516-009b-422f-8a4b-5c2631bf8097" />
+<img width="320" alt="M.CHA logo" src="https://github.com/user-attachments/assets/75605516-009b-422f-8a4b-5c2631bf8097" />
 
 # 🍵 M.CHA Website
 
@@ -13,7 +13,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Express](https://img.shields.io/badge/Express-5-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MySQL](https://img.shields.io/badge/MySQL-8+-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
-[![Square](https://img.shields.io/badge/Payments-Square-3E4348?style=for-the-badge&logo=square&logoColor=white)](https://squareup.com/)
+[![Square](https://img.shields.io/badge/Payments-Square_(CSC_191)-3E4348?style=for-the-badge&logo=square&logoColor=white)](https://squareup.com/)
 
 <br />
 
@@ -50,7 +50,8 @@ M.CHA is a matcha and tea business that sells products, runs pop-up events, and 
 
 - Browse the shop, add items to a cart, and check out as a guest or a signed-in user.
 - Track order status and view order history.
-- Discover and book pop-up events.
+- See where the pop-up stand will be on the schedule page.
+- Request a private event booking and check its status with a reference number.
 
 ### 🏪 For wholesale buyers
 
@@ -61,7 +62,9 @@ M.CHA is a matcha and tea business that sells products, runs pop-up events, and 
 
 - Manage products, prices, stock, and availability.
 - Manage orders from "pending" through "fulfilled".
-- Follow up on wholesale inquiries.
+- See what needs attention on the admin dashboard.
+- Manage the pop-up calendar (weekly repeats, cancellations).
+- Review event booking requests and wholesale inquiries.
 - Manage staff schedules, clock in/out, and user roles.
 
 Built by **Team Code Blooded** for **CSC 190** (design and core build) and **CSC 191** (completion, testing, and deployment).
@@ -117,11 +120,17 @@ Built by **Team Code Blooded** for **CSC 190** (design and core build) and **CSC
 | **Orders** | Order history, order status tracking, status history | ✅ |
 | **Orders** | Admin orders page with search, filters, and status tabs | ✅ |
 | **Wholesale** | Inquiry form, saved and emailed to the owner, follow-up status | ✅ |
-| **Wholesale** | Admin wholesale page and account approval screen | 🚧 |
+| **Wholesale** | Admin wholesale inquiries page (search, status, internal notes) | ✅ |
+| **Wholesale** | Wholesale account approval screen (still sample data) | 🚧 |
 | **Admin** | Add, edit, delete/hide products, price and stock updates | ✅ |
-| **Staff** | Employee schedules, My Schedule, clock in/out | 🚧 |
-| **Customers** | Profile page, rewards wallet | 🚧 |
-| **Events** | Pop-up event booking | 🗓 |
+| **Admin** | Dashboard: open orders, sales, inquiries, event requests, pop-ups, low stock | ✅ |
+| **Staff** | Employee schedules, My Schedule, clock in/out | ✅ |
+| **Customers** | Profile page | ✅ |
+| **Customers** | Rewards wallet (still sample data) | 🚧 |
+| **Pop-ups** | Public pop-up schedule loaded from the database | ✅ |
+| **Pop-ups** | Admin pop-up calendar: add, edit, weekly repeats, cancel/restore | ✅ |
+| **Events** | Event booking form with reference number and status check | ✅ |
+| **Events** | Admin event requests: approve/decline, notes, search and filters | ✅ |
 | **Ops** | Staging and production hosting | 🗓 |
 
 ---
@@ -136,7 +145,7 @@ Built by **Team Code Blooded** for **CSC 190** (design and core build) and **CSC
 | **Auth** | `bcrypt` for passwords, `jsonwebtoken` for login tokens |
 | **Payments** | Square *(not Stripe)* |
 | **Hosting** | Render *(suggested)* |
-| **Tooling** | Jira (SCRUM board), GitHub Pull Requests, GitHub Actions, oxlint, Node built-in test runner |
+| **Tooling** | Jira (SCRUM board), GitHub Pull Requests, oxlint, Node built-in test runner |
 
 ---
 
@@ -152,7 +161,7 @@ flowchart LR
 
 ### Entity Relationship Diagram
 
-Generated from the tables described in `backend/db/schema.sql`. If you add columns, update this diagram too. You can also export an image of it into `docs/images/erd.png`.
+Generated from the tables described in `backend/db/schema.sql`. If you add tables or columns, update this diagram too.
 
 <details>
 <summary><b>Click to expand the ERD</b></summary>
@@ -165,6 +174,12 @@ erDiagram
     ORDERS ||--|{ ORDER_ITEMS : "contains"
     PRODUCTS ||--o{ ORDER_ITEMS : "sold as"
     ORDERS ||--o{ ORDER_STATUS_HISTORY : "tracks"
+    USERS ||--o{ SHIFTS : "works"
+    USERS ||--o{ TIME_ENTRIES : "clocks"
+    SHIFTS |o--o{ TIME_ENTRIES : "for"
+    POPUPS |o--o{ SHIFTS : "staffed by"
+    USERS |o--o{ POPUPS : "created"
+    USERS |o--o{ EVENT_BOOKINGS : "requests (if signed in)"
 
     ROLES {
         int id PK
@@ -220,6 +235,48 @@ erDiagram
         string email
         string business_name
         string status "new, contacted, closed"
+        string admin_note
+    }
+    SHIFTS {
+        int id PK
+        int user_id FK
+        date shift_date
+        time start_time
+        time end_time
+        string type "Stand, Pop-up, Prep, Event"
+        int popup_id FK "optional"
+        boolean published
+    }
+    TIME_ENTRIES {
+        int id PK
+        int user_id FK
+        int shift_id FK "optional"
+        datetime clock_in
+        datetime clock_out
+    }
+    POPUPS {
+        int id PK
+        string name
+        string area
+        string address
+        date event_date
+        time start_time
+        time end_time
+        int staff_needed
+        string status "scheduled, cancelled"
+        string series_id "links weekly repeats"
+    }
+    EVENT_BOOKINGS {
+        int id PK
+        string reference "8 characters, shown to customer"
+        int user_id FK "optional"
+        string contact_name
+        string email
+        date event_date
+        int guests
+        string event_type
+        string status "pending, approved, declined"
+        string admin_note
     }
 ```
 
@@ -229,7 +286,7 @@ erDiagram
 
 ## 🛠 Developer Instructions
 
-The full step-by-step guide lives here. The detailed API reference is in [`docs/API.md`](docs/API.md).
+The full step-by-step guide lives here. Each route file in `backend/routes/` has a comment listing its endpoints.
 
 ### Prerequisites
 
@@ -246,9 +303,11 @@ MCHA-WEBSITE/
 │   ├── routes/            # One file per feature
 │   ├── controllers/       # Request handlers used by routes
 │   ├── middleware/        # Auth checks, role guards
+│   ├── tests/             # Backend tests (node --test)
 │   ├── db/
 │   │   ├── pool.js        # MySQL connection pool (reads DATABASE_URL)
-│   │   └── schema.sql     # Database tables
+│   │   ├── schema.sql     # Database tables
+│   │   └── seed.sql       # Sample products and pop-ups
 │   └── .env.example       # Template for backend/.env
 ├── frontend/
 │   ├── vite.config.js     # Dev server :5173, proxies /api to :3000
@@ -257,7 +316,7 @@ MCHA-WEBSITE/
 │       ├── pages/         # One component per page
 │       ├── components/    # Shared components
 │       └── api/           # Functions that call the backend
-└── docs/                  # Images, ERD, API reference
+└── .github/               # Pull request template
 ```
 
 ### 1. Clone and switch to `develop`
@@ -284,6 +343,8 @@ Fill in `backend/.env`:
 | `DATABASE_URL` | e.g. `mysql://root:yourpassword@localhost:3306/mcha` |
 | `DATABASE_SSL` | `false` for local, `true` for most hosted databases |
 | `JWT_SECRET` | Any long random string: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `JWT_EXPIRES_IN` | *Optional.* How long a login lasts, e.g. `2h` or `7d`. |
+| `FORCE_HTTPS` | *Optional.* Leave `false` locally. Hosting turns HTTPS redirects on. |
 | `WHOLESALE_INBOX` | *Optional.* Where wholesale inquiries are emailed. Locally, any address works and the email prints in the terminal. |
 
 > [!WARNING]
@@ -291,7 +352,7 @@ Fill in `backend/.env`:
 
 ```bash
 npm run db:setup   # create the database and tables (safe to re-run)
-npm run db:seed    # optional: 7 sample products
+npm run db:seed    # optional: 7 sample products and weekly pop-ups
 npm run dev        # API with auto-restart (or: npm start)
 ```
 
@@ -316,7 +377,7 @@ Open <http://localhost:5173/>. Requests to `/api/...` are forwarded to the backe
 | `backend/` | `npm run dev` | Start the API with auto-restart |
 | `backend/` | `npm start` | Start the API |
 | `backend/` | `npm run db:setup` | Create the database and apply `db/schema.sql` |
-| `backend/` | `npm run db:seed` | Same as `db:setup`, plus sample products |
+| `backend/` | `npm run db:seed` | Same as `db:setup`, plus sample products and pop-ups |
 | `backend/` | `npm test` | Run backend tests (needs the database set up) |
 | `frontend/` | `npm run dev` | Start the dev server |
 | `frontend/` | `npm run build` | Production build into `frontend/dist/` |
@@ -363,10 +424,13 @@ Five kinds of visitor: **guest**, **customer**, **wholesale** (approved business
 | Browse products, menu, events | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Send a wholesale inquiry | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Register / sign in | ✅ | – | – | – | – |
-| Own account, order history, book events | | ✅ | ✅ | ✅ | ✅ |
+| Request an event booking, check its status | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Own account, order history | | ✅ | ✅ | ✅ | ✅ |
 | See wholesale prices | | | ✅ | ✅ | ✅ |
 | View own staff schedule | | | | ✅ | ✅ |
-| Manage events, view event requests | | | | ✅ | ✅ |
+| View admin dashboard, pop-up calendar, event requests | | | | ✅ | ✅ |
+| Approve/decline event requests | | | | ✅ | ✅ |
+| Add, change, cancel pop-ups | | | | | ✅ |
 | Follow up on wholesale inquiries | | | | ✅ | ✅ |
 | Manage products, prices, wholesale | | | | | ✅ |
 | Create/edit schedules, manage users and roles | | | | | ✅ |
@@ -428,12 +492,20 @@ node --test tests/login.test.js    # a single file
 | `adminProducts.test.js` | Admin add/edit product API | SCRUM-63, 64 |
 | `products.test.js` | Shop products API and hidden wholesale pricing | SCRUM-89, 92 |
 | `wholesaleInquiries.test.js` | Wholesale inquiry form and admin follow-up | SCRUM-90 to 92 |
+| `adminOrders.test.js` | Admin orders list, search and filters | SCRUM-105 |
+| `orderStatus.test.js` | Order status tracking and status changes | SCRUM-103 |
+| `checkout.test.js` | Cart quote and checkout (prices, stock) | SCRUM-85, 86 |
+| `dbSetup.test.js` | `db:setup` creates and upgrades tables | |
+| `popups.test.js` | Public pop-up schedule and admin pop-up calendar | SCRUM-23, 125 to 130 |
+| `eventBookings.test.js` | Event booking form, status check, admin review | SCRUM-70, 71, 73 |
+| `adminDashboard.test.js` | Admin dashboard summary | |
 
 > [!CAUTION]
 > The tests use the database in `backend/.env` and create/delete their own `example.com` users. **Never run them against the production database.**
 
 **To do in CSC 191:**
 
+- [ ] Tests for staff schedules and clock in/out (no test file yet)
 - [ ] Frontend component and page tests
 - [ ] End-to-end tests for the main flows (browse → cart → checkout; admin product management)
 - [ ] Square sandbox payment tests
@@ -473,21 +545,21 @@ node --test tests/login.test.js    # a single file
 This is the plan for what we expect to finish in CSC 191, built from the user stories and estimates in our [Jira backlog](https://codeblooded.atlassian.net/jira/software/projects/SCRUM/boards/1).
 
 > [!NOTE]
-> **TODO:** replace the sprint dates below with your real CSC 191 calendar, and make sure each milestone's tickets and story-point totals match Jira.
+> Sprint dates are estimates and will be updated once the CSC 191 calendar is set.
 
 ```mermaid
 gantt
-    title CSC 191 plan (adjust dates to the real semester)
+    title CSC 191 plan (estimated dates)
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
     section Sprint 1
-    Finish staff tools (schedules, clock in/out)  :s1, 2027-01-25, 14d
+    Square payments and order confirmation         :s1, 2027-01-25, 14d
     section Sprint 2
-    Square payments and order confirmation         :s2, after s1, 14d
+    Wholesale account approval, rewards wallet     :s2, after s1, 14d
     section Sprint 3
-    Wholesale admin, profile, rewards wallet       :s3, after s2, 14d
+    Product image upload                           :s3, after s2, 14d
     section Sprint 4
-    Event booking and image upload                 :s4, after s3, 14d
+    Payroll link, schedule tests                   :s4, after s3, 14d
     section Sprint 5
     Staging and production deployment              :s5, after s4, 14d
     section Sprint 6
@@ -498,11 +570,11 @@ gantt
 
 | # | Milestone | Key work (Jira) | Target |
 | :-: | :-- | :-- | :-- |
-| **M0** | ✅ CSC 190 baseline | Auth and roles, admin products, shop, cart/checkout API, orders and status, wholesale inquiries | Done |
-| **M1** | Staff tools | Admin employee schedules, My Schedule (staff), clock in/out, payroll link | Sprint 1 |
-| **M2** | Payments | Square card payments (SCRUM-87), mark orders paid, restore stock on cancelled or unpaid orders | Sprint 2 |
-| **M3** | Wholesale and accounts | Admin wholesale page and approval, profile page, rewards wallet | Sprint 3 |
-| **M4** | Events and media | Pop-up event booking (SCRUM-70), product image upload | Sprint 4 |
+| **M0** | ✅ CSC 190 baseline | Auth and roles, admin products, shop, cart/checkout API, orders and status, wholesale inquiries, staff schedules and clock in/out, admin dashboard, pop-up calendar, event booking and requests, profile | Done |
+| **M1** | Payments | Square card payments (SCRUM-87), mark orders paid, restore stock on cancelled or unpaid orders | Sprint 1 |
+| **M2** | Wholesale and rewards | Wholesale account approval with real data, rewards wallet with real data | Sprint 2 |
+| **M3** | Media | Product image upload | Sprint 3 |
+| **M4** | Staff tools | Payroll link, schedule and clock in/out tests | Sprint 4 |
 | **M5** | Go live | Hosting, staging and production (SCRUM-121), domain, HTTPS | Sprint 5 |
 | **M6** | Quality | Automated tests in CI, bug bash, accessibility and performance pass, owner UAT | Sprint 6 |
 | **M7** | 🎓 Final demo and handoff | Demo, final docs, handoff to M.CHA | End of semester |
@@ -524,5 +596,3 @@ gantt
 | [@FarhanAlmajali](https://github.com/FarhanAlmajali) | Frontend Developer |
 
 <br />
-
-</div>
