@@ -70,26 +70,33 @@ Built by **Team Code Blooded** for **CSC 190** (design and core build) and **CSC
 
 ## 🖼 Screenshots and Prototypes
 
-> [!NOTE]
-> **TODO before submitting:** drop real images into `docs/images/` and keep the file names below (or update the paths). Screenshots of the running app are best; Figma exports are fine for screens not built yet.
-
 | Screen | Image |
 | :-- | :-- |
-| Home / landing | ![Home](<img width="1828" height="1783" alt="image" src="https://github.com/user-attachments/assets/80dd68b4-66af-4365-a830-385411e8d729" />
-) |
-| Shop | ![Shop](docs/images/shop.png) |
-| Product detail | ![Product detail](docs/images/product-detail.png) |
-| Tea info | ![Tea info](docs/images/tea-info.png) |
-| About us | ![About us](docs/images/about-us.png) |
-| Cart | ![Cart](docs/images/cart.png) |
-| Checkout | ![Checkout](docs/images/checkout.png) |
-| Order history | ![Order history](docs/images/order-history.png) |
-| Order status | ![Order status](docs/images/order-status.png) |
-| Wholesale inquiry form | ![Wholesale](docs/images/wholesale.png) |
-| Staff: My Schedule | ![My Schedule](docs/images/my-schedule.png) |
-| Admin: products | ![Admin products](docs/images/admin-products.png) |
-| Admin: orders | ![Admin orders](docs/images/admin-orders.png) |
-| Admin: employee schedules *(Figma prototype)* | ![Admin schedules](docs/images/admin-schedules.png) |
+| Home / landing | <img width="1828" height="1783" alt="image" src="https://github.com/user-attachments/assets/80dd68b4-66af-4365-a830-385411e8d729" /> |
+| Shop | <img width="1823" height="1800" alt="image" src="https://github.com/user-attachments/assets/abb4fa3b-3fe6-4731-b464-5e67550676b7" /> |
+| Product detail | <img width="1827" height="1685" alt="image" src="https://github.com/user-attachments/assets/e7a3a2c9-3c6d-468d-b5dd-fcb228e96b67" /> |
+| Profile | <img width="1280" height="908" alt="image" src="https://github.com/user-attachments/assets/cb51840f-0c5f-405a-a01b-7342fbbfd606" /> |
+| Profile Edit Details | <img width="1280" height="1069" alt="image" src="https://github.com/user-attachments/assets/80df9918-9e78-4efa-bf3c-3408f0e63250" /> |
+| Tea info | <img width="857" height="1814" alt="image" src="https://github.com/user-attachments/assets/c86872d8-2ad9-4b03-a780-083242e8d15d" /> |
+| About us | <img width="904" height="1816" alt="image" src="https://github.com/user-attachments/assets/42c521f9-911b-4604-b60b-b7593e0faa19" /> |
+| Cart | <img width="1809" height="740" alt="image" src="https://github.com/user-attachments/assets/b2f9ab7d-31d8-4c72-a83e-3024e61a25a3" /> |
+| Checkout | <img width="1797" height="1702" alt="image" src="https://github.com/user-attachments/assets/9c143c9b-62bf-4f11-ae84-9494cb3d51bd" /> |
+| Payment | <img width="1764" height="1587" alt="image" src="https://github.com/user-attachments/assets/890fb96c-6e37-48db-9349-2c9813f8909c" /> |
+| Order history | <img width="2646" height="686" alt="image" src="https://github.com/user-attachments/assets/a1d66755-5e37-4e42-a1f4-c1be59d46ee9" /> |
+| Order status | <img width="2342" height="1544" alt="image" src="https://github.com/user-attachments/assets/fa8a7c70-3bfd-4da7-872a-c53834b7d6ba" /> |
+| Wholesale | <img width="1846" height="1769" alt="image" src="https://github.com/user-attachments/assets/12a13b58-6eb1-4298-b352-98a43d9038df" /> |
+| Wholesale inquiry form | <img width="1867" height="1737" alt="image" src="https://github.com/user-attachments/assets/1b97c511-d390-4049-9d5b-c681eecd6697" /> |
+| Schedule | <img width="2656" height="1520" alt="image" src="https://github.com/user-attachments/assets/22b3b905-f9cd-4129-97fc-6a2f619851eb" /> |
+| Events Home| <img width="2648" height="1530" alt="image" src="https://github.com/user-attachments/assets/1f67df9d-9510-4444-8d6d-6116dcf2006b" /> |
+| Events | <img width="2606" height="1502" alt="image" src="https://github.com/user-attachments/assets/72033aa1-6c96-49d2-9aef-0b9ca5b0ea98" /> |
+| Events Detail | <img width="2654" height="1506" alt="image" src="https://github.com/user-attachments/assets/ff83d408-ef11-4a31-b97a-ec26909a1b1c" /> |
+| Schedule Details | <img width="2596" height="1482" alt="image" src="https://github.com/user-attachments/assets/7747fea8-73ae-407b-b821-81f281ef9469" /> |
+| Rewards | <img width="1280" height="974" alt="image" src="https://github.com/user-attachments/assets/ced6aa00-6122-46e0-82fa-666d99464df0" /> |
+| Rewards Profile | <img width="1280" height="1503" alt="image" src="https://github.com/user-attachments/assets/2e85b2a6-f979-467e-b8ae-b8b53edfd031" /> |
+| Staff: My Schedule | <img width="2922" height="1648" alt="image" src="https://github.com/user-attachments/assets/83515817-8f8c-409f-b896-1a6a6d5964c7" /> |
+| Admin: Wholesale Inquiries | <img width="1280" height="995" alt="image" src="https://github.com/user-attachments/assets/83c64fa2-0e80-4d57-9b1f-ddd7c45cb2a2" /> |
+| Admin: Wholesale Accounts | <img width="1280" height="900" alt="image" src="https://github.com/user-attachments/assets/47530dfd-fe9a-468c-b8ab-b7b490747dd7" /> |
+| Admin: employee schedules | <img width="2922" height="1648" alt="image" src="https://github.com/user-attachments/assets/0624a8e0-72c7-40db-bd64-30a03e72eada" /> |
 
 **Design source:** Figma mockups https://www.figma.com/design/Kt8FN8Gi3izu1mlrxmAdxI/Untitled?node-id=16-2&t=0Qa7pSA7QOsUS6iV-0
 
@@ -517,7 +524,5 @@ gantt
 | [@FarhanAlmajali](https://github.com/FarhanAlmajali) | Frontend Developer |
 
 <br />
-
-<div align="center">
 
 </div>
