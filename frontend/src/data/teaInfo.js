@@ -29,6 +29,10 @@ export const MATCHA = {
     src: `${CDN}/IMG_0661_3_34273ce4-adae-426b-b15d-c2827d3b29ee.jpg?v=1780618567&width=1100`,
     alt: 'Matcha powder prepared with a bamboo whisk',
   },
+  image: {
+  src: '/images/matcha-powder-bamboo-scoop.jpg',
+  alt: 'Matcha powder measured with a bamboo scoop',
+},
 }
 
 export const HOJICHA = {
@@ -49,6 +53,10 @@ export const HOJICHA = {
     src: `${CDN}/IMG_0619_0ce29f29-7ebe-41d0-b9de-f71f1f953557.jpg?v=1780618611&width=1100`,
     alt: 'Hojicha, Japanese roasted tea',
   },
+  image: {
+  src: '/images/hojicha-pour.jpg',
+  alt: 'Hojicha being poured during drink preparation',
+},
 }
 
 export const HOW_TO_DRINK = {
@@ -81,4 +89,8 @@ export const HOW_TO_DRINK = {
       note: 'The tea most commonly drunk in day-to-day life. If you are looking for a relaxing tea experience, we recommend usucha.',
     },
   ],
+  image: {
+  src: '/images/matcha-whisking-outdoors.jpg',
+  alt: 'A bamboo whisk held above a bowl of matcha outdoors',
+},
 }
