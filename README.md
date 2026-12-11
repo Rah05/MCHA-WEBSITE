@@ -111,19 +111,19 @@ Built by **Team Code Blooded** for **CSC 190** (design and core build) and **CSC
 | **Accounts** | Register, sign in (bcrypt + JWT), forgot/reset password | ✅ |
 | **Accounts** | Role-based access: guest, customer, wholesale, staff, admin | ✅ |
 | **Security** | HTTPS redirect and security headers | ✅ |
-| **Shop** | Product browsing with hidden wholesale pricing | ✅ |
-| **Shop** | Cart and checkout API (server-side pricing, stock locking) | ✅ |
+| **Shop** | Browse, search, filter, and in-stock status | ✅ |
+| **Shop** | Cart and checkout (server-side pricing, stock locking) | ✅ |
 | **Shop** | Square card payments | 🗓 |
 | **Orders** | Order history, order status tracking, status history | ✅ |
 | **Orders** | Admin orders page with search, filters, and status tabs | ✅ |
-| **Wholesale** | Inquiry form, saved and emailed to the owner, follow-up status | ✅ |
-| **Wholesale** | Admin wholesale page and account approval screen | 🚧 |
+| **Wholesale** | Wholesale page, hidden pricing, inquiry form and follow-up status | ✅ |
+| **Wholesale** | Admin wholesale inquiries and account approval screens | 🚧 |
 | **Admin** | Add, edit, delete/hide products, price and stock updates | ✅ |
+| **Events** | Event booking request, submission form, and admin approve/reject | ✅ |
 | **Staff** | Employee schedules, My Schedule, clock in/out | 🚧 |
-| **Customers** | Profile page, rewards wallet | 🚧 |
-| **Events** | Pop-up event booking | 🗓 |
-| **Ops** | Staging and production hosting | 🗓 |
-
+| **Customers** | Profile page and rewards wallet | 🚧 |
+| **Gift cards** | Purchase and redeem gift cards | 🗓 |
+| **Hosting** | Staging and production, auto-deploy from `main` | ✅ |
 ---
 
 ## 🧰 Tech Stack
@@ -446,16 +446,25 @@ node --test tests/login.test.js    # a single file
 ## 🚀 Deployment
 
 > [!NOTE]
-> 🚧 **Placeholder:** to be completed in CSC 191 (Jira: SCRUM-121, hosting and deployment).
+> Hosting is already set up (Jira: SCRUM-121, SCRUM-137). Hardening and monitoring are completed in CSC 191.
 
-| Item | Plan |
+| Item | Current state |
 | :-- | :-- |
-| **Hosting** | Render *(suggested)* |
-| **Environments** | Staging (deploys from `develop`) and Production (deploys from `main`) |
+| **Environments** | Staging and production |
+| **Deploys** | Automatic from `main` |
+| **Hosting** | _add provider, e.g. Render_ |
+| **Staging URL** | _add link_ |
+| **Production URL** | _add link_ |
 | **Database** | Hosted MySQL, `DATABASE_SSL=true` |
 | **Secrets** | Environment variables on the host, never committed |
-| **Payments** | Square sandbox on staging, live keys on production only |
-| **Domain and HTTPS** | TBD |
+
+**To do in CSC 191:**
+
+- [ ] Document every production environment variable
+- [ ] Square sandbox keys on staging, live keys on production only
+- [ ] Backup and rollback plan
+- [ ] Uptime and error monitoring
+- [ ] Custom domain and HTTPS check
 
 **To do in CSC 191:**
 
@@ -472,41 +481,37 @@ node --test tests/login.test.js    # a single file
 
 This is the plan for what we expect to finish in CSC 191, built from the user stories and estimates in our [Jira backlog](https://codeblooded.atlassian.net/jira/software/projects/SCRUM/boards/1).
 
-> [!NOTE]
-> **TODO:** replace the sprint dates below with your real CSC 191 calendar, and make sure each milestone's tickets and story-point totals match Jira.
-
 ```mermaid
 gantt
-    title CSC 191 plan (adjust dates to the real semester)
+    title CSC 191 plan
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
     section Sprint 1
-    Finish staff tools (schedules, clock in/out)  :s1, 2027-01-25, 14d
+    Square card payments (SCRUM-87)               :s1, 2027-01-25, 14d
     section Sprint 2
-    Square payments and order confirmation         :s2, after s1, 14d
+    Order payment flow, stock restore, receipts    :s2, after s1, 14d
     section Sprint 3
-    Wholesale admin, profile, rewards wallet       :s3, after s2, 14d
+    Rewards wallet and gift cards                  :s3, after s2, 14d
     section Sprint 4
-    Event booking and image upload                 :s4, after s3, 14d
+    Staff schedules and clock in/out               :s4, after s3, 14d
     section Sprint 5
-    Staging and production deployment              :s5, after s4, 14d
+    Image upload, CI tests, end-to-end tests       :s5, after s4, 14d
     section Sprint 6
-    Testing, bug fixes, polish                     :s6, after s5, 14d
+    Hardening, monitoring, UAT, polish             :s6, after s5, 14d
     section Final
     Demo and handoff                               :milestone, after s6, 1d
 ```
 
 | # | Milestone | Key work (Jira) | Target |
-| :-: | :-- | :-- | :-- |
-| **M0** | ✅ CSC 190 baseline | Auth and roles, admin products, shop, cart/checkout API, orders and status, wholesale inquiries | Done |
-| **M1** | Staff tools | Admin employee schedules, My Schedule (staff), clock in/out, payroll link | Sprint 1 |
-| **M2** | Payments | Square card payments (SCRUM-87), mark orders paid, restore stock on cancelled or unpaid orders | Sprint 2 |
-| **M3** | Wholesale and accounts | Admin wholesale page and approval, profile page, rewards wallet | Sprint 3 |
-| **M4** | Events and media | Pop-up event booking (SCRUM-70), product image upload | Sprint 4 |
-| **M5** | Go live | Hosting, staging and production (SCRUM-121), domain, HTTPS | Sprint 5 |
-| **M6** | Quality | Automated tests in CI, bug bash, accessibility and performance pass, owner UAT | Sprint 6 |
-| **M7** | 🎓 Final demo and handoff | Demo, final docs, handoff to M.CHA | End of semester |
-
+|---|---|---|---|
+| **M0** | ✅ **CSC 190 baseline** | Accounts and roles, shop, cart and checkout, order status, wholesale, admin products, event booking, hosting | Done |
+| **M1** | Payments | Square card payments (SCRUM-87), orders move `pending` to `paid`, Square sandbox tests | Sprint 1 |
+| **M2** | Order lifecycle | Restore stock for cancelled or unpaid orders, refunds, order emails | Sprint 2 |
+| **M3** | Loyalty | Rewards wallet (SCRUM-14), gift card purchase and redemption (SCRUM-15) | Sprint 3 |
+| **M4** | Staff tools | Employee schedules (SCRUM-27), My Schedule, clock in/out | Sprint 4 |
+| **M5** | Quality | Product image upload, automated tests in GitHub Actions, end-to-end tests | Sprint 5 |
+| **M6** | Production-ready | Backups, monitoring, custom domain, security, accessibility, and performance pass, owner UAT | Sprint 6 |
+| **M7** | 🎓 **Final demo and handoff** | Demo, final docs, handoff to M.CHA | End of semester |
 ---
 
 ## 👥 Team
