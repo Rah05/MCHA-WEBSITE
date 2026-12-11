@@ -23,6 +23,8 @@ const COLUMN_UPDATES = [
   { table: 'orders', column: 'shipping_zip', definition: 'VARCHAR(20) AFTER shipping_state' },
   { table: 'orders', column: 'shipping_country', definition: 'VARCHAR(100) AFTER shipping_zip' },
   { table: 'orders', column: 'shipping_cost', definition: 'DECIMAL(10,2) NOT NULL DEFAULT 0 AFTER subtotal' },
+  // Admin notes on wholesale inquiries, shown only on the admin pages.
+  { table: 'wholesale_inquiries', column: 'admin_note', definition: 'TEXT AFTER status' },
 ];
 
 async function applyColumnUpdates(db) {

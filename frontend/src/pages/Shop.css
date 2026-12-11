@@ -327,6 +327,15 @@ grid-template-columns: 1fr;
 }
 }
 
+.mcha-shop__card h2 a {
+color: inherit;
+text-decoration: none;
+}
+
+.mcha-shop__card h2 a:hover {
+text-decoration: underline;
+text-underline-offset: 4px;
+}
 .mcha-shop__add {
 width: 100%;
 margin-top: 16px;

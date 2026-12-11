@@ -298,4 +298,20 @@ describe('wholesale inquiries (SCRUM-90, SCRUM-91, SCRUM-92)', () => {
     assert.strictEqual((await call('PATCH', '/api/wholesale/inquiries/abc', { token: tokens.boss, body: { status: 'closed' } })).status, 400);
     assert.strictEqual((await savedInquiry(id)).status, 'contacted', 'rejected updates changed nothing');
   });
+  test('admins and staff can save a note, with or without changing the status', async () => {
+    const id = (await submit(form())).body.inquiry.id;
+    const path = `/api/wholesale/inquiries/${id}`;
+
+    const noted = await call('PATCH', path, { token: tokens.staffer, body: { adminNote: '  Sent price list  ' } });
+    assert.strictEqual(noted.status, 200);
+    assert.deepStrictEqual([noted.body.inquiry.status, noted.body.inquiry.adminNote], ['new', 'Sent price list']);
+
+    const both = await call('PATCH', path, { token: tokens.boss, body: { status: 'contacted', adminNote: 'Call back Friday' } });
+    assert.deepStrictEqual([both.body.inquiry.status, both.body.inquiry.adminNote], ['contacted', 'Call back Friday']);
+
+    const cleared = await call('PATCH', path, { token: tokens.boss, body: { adminNote: '' } });
+    assert.strictEqual(cleared.body.inquiry.adminNote, null);
+    assert.strictEqual((await call('PATCH', path, { token: tokens.boss, body: { adminNote: 5 } })).status, 400);
+    assert.strictEqual((await call('PATCH', path, { token: tokens.boss, body: { adminNote: 'x'.repeat(5001) } })).status, 400);
+  });
 });

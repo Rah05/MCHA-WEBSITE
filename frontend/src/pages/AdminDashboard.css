@@ -1,0 +1,201 @@
+/* Admin dashboard. Uses the colors and layout of AdminOrders.css. */
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.dashboard-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  border: 1px solid #e4e2d5;
+  border-radius: 10px;
+  background: #fffdf7;
+  color: #203b30;
+  text-decoration: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.dashboard-stat:hover {
+  border-color: #758568;
+  box-shadow: 0 4px 14px rgba(38, 61, 43, 0.08);
+}
+
+.dashboard-stat.alert {
+  border-left: 4px solid #96702e;
+}
+
+.dashboard-stat small {
+  color: #7b8b7e;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+}
+
+.dashboard-stat strong {
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: normal;
+}
+
+.dashboard-stat span {
+  color: #748077;
+  font-size: 12px;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.dashboard-panel {
+  padding: 22px 24px;
+  border: 1px solid #e4e2d5;
+  border-radius: 10px;
+  background: #fffdf7;
+}
+
+.dashboard-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dashboard-panel-head h2 {
+  margin: 0;
+  color: #203b30;
+  font-family: Georgia, serif;
+  font-size: 20px;
+  font-weight: normal;
+}
+
+.dashboard-panel-head a {
+  color: #405641;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dashboard-panel-head a:hover {
+  text-decoration: underline;
+}
+
+.dashboard-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #eeece3;
+}
+
+.dashboard-list li:first-child {
+  border-top: none;
+}
+
+.dashboard-list strong,
+.dashboard-list span {
+  display: block;
+}
+
+.dashboard-list strong {
+  color: #203b30;
+  font-size: 13px;
+}
+
+.dashboard-list div span {
+  margin-top: 3px;
+  color: #748077;
+  font-size: 12px;
+}
+
+.dashboard-meta {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  color: #405641;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dashboard-meta.out {
+  color: #a14d42;
+  font-weight: 600;
+}
+
+.dashboard-pill {
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #f8edda;
+  color: #96702e;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.dashboard-pill.paid,
+.dashboard-pill.ready,
+.dashboard-pill.fulfilled {
+  background: #e0eee4;
+  color: #326c4c;
+}
+
+.dashboard-pill.preparing {
+  background: #e9eee4;
+  color: #526d4d;
+}
+
+.dashboard-pill.cancelled,
+.dashboard-pill.refunded {
+  background: #f7e6e2;
+  color: #a14d42;
+}
+
+.dashboard-empty,
+.dashboard-loading {
+  margin: 8px 0;
+  color: #748077;
+  font-size: 13px;
+}
+
+.dashboard-error {
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #f7e6e2;
+  color: #a14d42;
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-list li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

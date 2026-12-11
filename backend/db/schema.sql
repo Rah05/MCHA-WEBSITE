@@ -120,8 +120,86 @@ CREATE TABLE IF NOT EXISTS wholesale_inquiries (
   message TEXT,                           -- optional questions or details
   wants_pricing BOOLEAN NOT NULL DEFAULT FALSE,  -- ticked "I'd like to receive wholesale pricing"
   status ENUM('new', 'contacted', 'closed') NOT NULL DEFAULT 'new',
+  admin_note TEXT,                        -- for the team only (admin Orders & Inquiries page)
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_wholesale_inquiries_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_wholesale_inquiries_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Add to schema.sql. Needs `users` (id) and a `popups` table (id, name, event_date, staff_needed).
+-- If users.id is not a plain INT, change user_id below to match or the foreign keys will fail.
+CREATE TABLE IF NOT EXISTS shifts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  shift_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  type ENUM('Stand','Pop-up','Prep','Event') NOT NULL DEFAULT 'Stand',
+  popup_id INT NULL,
+  published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_shift_date (shift_date)
+);
+
+CREATE TABLE IF NOT EXISTS time_entries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  shift_id INT NULL,
+  clock_in DATETIME NOT NULL,
+  clock_out DATETIME NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_open (user_id, clock_out)
+);
+
+-- Pop-ups on the public calendar (SCRUM-23, SCRUM-125). One row per pop-up day, so the
+-- owner can move or cancel a single date without touching the rest. A weekly pop-up is
+-- several rows that share a series_id. The staff schedules page counts shifts against
+-- staff_needed (shifts.popup_id points here).
+CREATE TABLE IF NOT EXISTS popups (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,             -- full location name, e.g. 'EOC STUDIO Midtown'
+  short_name VARCHAR(60) NOT NULL,        -- short label on the calendar, e.g. 'EOC Studio'
+  area VARCHAR(100) NOT NULL,             -- city or neighborhood, e.g. 'Midtown'
+  address VARCHAR(255) NOT NULL,
+  map_query VARCHAR(255),                 -- what to search on Google Maps; the address when NULL
+  description TEXT,
+  event_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  staff_needed INT NOT NULL DEFAULT 2,
+  status ENUM('scheduled', 'cancelled') NOT NULL DEFAULT 'scheduled',  -- cancelled ones leave the public calendar
+  series_id CHAR(36),                     -- shared by the days of one weekly pop-up
+  created_by INT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_popups_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT chk_popups_times CHECK (end_time > start_time),
+  CONSTRAINT chk_popups_staff CHECK (staff_needed >= 0),
+  UNIQUE KEY uq_popups_day (event_date, name, start_time),
+  INDEX idx_popups_date (event_date, status),
+  INDEX idx_popups_series (series_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Event booking requests from the /events/book form (SCRUM-24, SCRUM-70). reference is
+-- the code the customer uses with their email to check the request's status (SCRUM-71).
+CREATE TABLE IF NOT EXISTS event_bookings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  reference CHAR(8) NOT NULL UNIQUE,      -- random, e.g. 'K7Q2M9XD'; ids are guessable, this is not
+  user_id INT,                            -- NULL when a guest sends the form
+  contact_name VARCHAR(200) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50),
+  event_date DATE NOT NULL,
+  guests INT NOT NULL,
+  event_type VARCHAR(50) NOT NULL,        -- from the form's list, e.g. 'Birthday Party'
+  location VARCHAR(200),                  -- city or venue, optional
+  details TEXT,
+  status ENUM('pending', 'approved', 'declined') NOT NULL DEFAULT 'pending',
+  admin_note TEXT,                        -- for the team only; never sent to the customer
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_event_bookings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT chk_event_bookings_guests CHECK (guests BETWEEN 1 AND 10000),
+  INDEX idx_event_bookings_status (status, event_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -337,8 +337,7 @@ soldOut
 <span className="mcha-shop__category">
 {product.category}
 </span>
-
-<h2>{product.name}</h2>
+<h2><a href={`/products/${product.id}`}>{product.name}</a></h2>
 <p>{product.description}</p>
 
 <div className="mcha-shop__card-bottom">
