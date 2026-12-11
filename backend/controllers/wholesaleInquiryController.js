@@ -3,7 +3,7 @@
  *
  *   POST  /api/wholesale/inquiries       anyone: send the wholesale inquiry form
  *   GET   /api/wholesale/inquiries       admin/staff: list inquiries to follow up on
- *   PATCH /api/wholesale/inquiries/:id   admin/staff: mark one 'contacted' or 'closed'
+ *   PATCH /api/wholesale/inquiries/:id   admin/staff: mark one 'contacted' or 'closed', or save a note
  *
  * The fields match the inquiry form on the wholesale page (SCRUM-90,
  * frontend/src/pages/WholesaleInquiry.jsx). Change both together.
@@ -144,6 +144,7 @@ function toInquiry(row) {
     message: row.message,
     wantsPricing: Boolean(row.wants_pricing),
     status: row.status,
+    adminNote: row.admin_note || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -254,19 +255,40 @@ async function listInquiries(req, res, next) {
 }
 
 // PATCH /api/wholesale/inquiries/:id  (admin and staff)
-// Body: { status: 'new' | 'contacted' | 'closed' }. Returns 200 { inquiry }, 400, or 404.
+// Body: { status?: 'new' | 'contacted' | 'closed', adminNote?: text or null }, at least one.
+// The note is for the team only. Returns 200 { inquiry }, 400, or 404.
 async function updateInquiryStatus(req, res, next) {
   const id = parseId(req.params.id);
   if (!id) {
     return res.status(400).json({ error: 'Invalid inquiry id' });
   }
-  const { status } = req.body || {};
-  if (!INQUIRY_STATUSES.includes(status)) {
-    return res.status(400).json({ error: `Status must be one of: ${INQUIRY_STATUSES.join(', ')}` });
+  const { status, adminNote } = req.body || {};
+  const sets = [];
+  const params = [];
+  if (status !== undefined || adminNote === undefined) {
+    if (!INQUIRY_STATUSES.includes(status)) {
+      return res.status(400).json({ error: `Status must be one of: ${INQUIRY_STATUSES.join(', ')}` });
+    }
+    sets.push('status = ?');
+    params.push(status);
+  }
+  if (adminNote !== undefined) {
+    if (adminNote !== null && typeof adminNote !== 'string') {
+      return res.status(400).json({ error: 'Admin note must be text' });
+    }
+    const note = (adminNote || '').trim();
+    if (note.length > 5000) {
+      return res.status(400).json({ error: 'Admin note must be 5000 characters or fewer' });
+    }
+    sets.push('admin_note = ?');
+    params.push(note || null);
   }
 
   try {
-    const [result] = await pool.query('UPDATE wholesale_inquiries SET status = ? WHERE id = ?', [status, id]);
+    const [result] = await pool.query(`UPDATE wholesale_inquiries SET ${sets.join(', ')} WHERE id = ?`, [
+      ...params,
+      id,
+    ]);
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }

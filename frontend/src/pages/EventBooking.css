@@ -266,3 +266,56 @@ gap: 5px;
 text-align: left;
 }
 }
+
+/* Saved requests and the status check (SCRUM-70, SCRUM-71) */
+a.event-booking-logo {
+color: white;
+text-decoration: none;
+}
+
+.event-booking-optional {
+color: #7b8b7e;
+font-weight: normal;
+}
+
+.event-booking-error {
+margin: 18px 0 0;
+padding: 12px 16px;
+border-radius: 8px;
+background: #f7e6e2;
+color: #a14d42;
+font-size: 14px;
+}
+
+.event-booking-button:disabled {
+opacity: 0.6;
+cursor: default;
+}
+
+.booking-status-check {
+margin-top: 30px;
+}
+
+.booking-status-result {
+margin-top: 25px;
+}
+
+.booking-status-badge.approved {
+background: #e0eee4;
+color: #326c4c;
+}
+
+.booking-status-badge.declined {
+background: #f7e6e2;
+color: #a14d42;
+}
+
+.booking-status-message.approved {
+background: #e9f3ec;
+color: #326c4c;
+}
+
+.booking-status-message.declined {
+background: #f9ecea;
+color: #a14d42;
+}
