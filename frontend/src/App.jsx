@@ -21,6 +21,9 @@ import EventRequests from './pages/EventRequests'
 import EventBooking from './pages/EventBooking'
 import WhereAreWeToday from './components/WhereAreWeToday'
 import Shop from './pages/ShopPage'
+import TeaInfo from './pages/TeaInfo'
+import About from './pages/About'
+import ProductDetail from './pages/ProductDetail'
 import EmployeeSchedules from './schedules/EmployeeSchedules'
 import MySchedule from './schedules/MySchedule'
 import { getSessionToken } from './api/auth'
@@ -87,6 +90,11 @@ function App() {
   if (path === '/preview/location-banner') return <WhereAreWeToday />
 
   if (path === '/shop' || path === '/preview/shop') return <Shop />
+
+  if (path.startsWith('/products/')) return <ProductDetail />
+
+  if (path === '/tea-info') return <TeaInfo />
+  if (path === '/about') return <About />
 
   if (path === '/wholesale') return <Wholesale />
   if (path === '/wholesale/inquiry') return <WholesaleInquiry />

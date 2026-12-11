@@ -16,6 +16,11 @@ function Header() {
   })
   const isAdmin = ['admin', 'staff'].includes(user?.role)
 
+    // Marks the nav link for the page you're on (/products/:id counts as SHOP).
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  const current = (...prefixes) =>
+    prefixes.some((p) => path === p || path.startsWith(`${p}/`)) ? 'page' : undefined
+
   // Session expiry (SCRUM-101): if the token runs out while this page is open, sign out
   // and send the user to log in again, rather than leaving a page that silently fails.
   useEffect(() => {
@@ -39,12 +44,12 @@ function Header() {
       </button>
 
       <nav className={`navigation ${menuOpen ? 'active' : ''}`}>
-        <a href="/shop" onClick={() => setMenuOpen(false)}>SHOP</a>
-        <a href="/wholesale" onClick={() => setMenuOpen(false)}>WHOLESALE</a>
-        <a href="/schedule" onClick={() => setMenuOpen(false)}>SCHEDULE</a>
-        <a href="/events" onClick={() => setMenuOpen(false)}>EVENTS</a>
-        <a href="/tea-info" onClick={() => setMenuOpen(false)}>TEA INFO</a>
-        <a href="/about" onClick={() => setMenuOpen(false)}>ABOUT</a>
+        <a href="/shop" aria-current={current('/shop', '/products')} onClick={() => setMenuOpen(false)}>SHOP</a>
+        <a href="/wholesale" aria-current={current('/wholesale')} onClick={() => setMenuOpen(false)}>WHOLESALE</a>
+        <a href="/schedule" aria-current={current('/schedule')} onClick={() => setMenuOpen(false)}>SCHEDULE</a>
+        <a href="/events" aria-current={current('/events')} onClick={() => setMenuOpen(false)}>EVENTS</a>
+        <a href="/tea-info" aria-current={current('/tea-info')} onClick={() => setMenuOpen(false)}>TEA INFO</a>
+        <a href="/about" aria-current={current('/about')} onClick={() => setMenuOpen(false)}>ABOUT</a>
 
         {signedIn && (
           <a href="/orders" onClick={() => setMenuOpen(false)}>My ORDERS</a>
